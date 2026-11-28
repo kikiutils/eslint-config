@@ -246,15 +246,6 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             'error',
             4,
         ],
-        'style/max-len': [
-            'warn',
-            {
-                code: 120,
-                comments: 120,
-                ignoreStrings: true,
-                ignoreTemplateLiterals: true,
-            },
-        ],
         'style/member-delimiter-style': [
             'error',
             {

@@ -43,7 +43,6 @@ export function createVueConfig(environment: 'bun' | 'node' = 'node'): TypedFlat
             'better-tailwindcss/no-deprecated-classes': 'warn',
             'better-tailwindcss/no-duplicate-classes': 'error',
             'better-tailwindcss/no-unnecessary-whitespace': 'error',
-            'style/max-len': 'off',
             'ts/array-type': [
                 'error',
                 { default: 'array-simple' },
@@ -76,16 +75,6 @@ export function createVueConfig(environment: 'bun' | 'node' = 'node'): TypedFlat
                 {
                     multiline: 1,
                     singleline: 1,
-                },
-            ],
-            'vue/max-len': [
-                'warn',
-                {
-                    code: 120,
-                    comments: 120,
-                    ignoreStrings: true,
-                    ignoreTemplateLiterals: true,
-                    template: 120,
                 },
             ],
             'vue/no-dupe-keys': 'error',
