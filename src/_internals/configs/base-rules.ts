@@ -146,10 +146,6 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             'error',
             basePerfectionistSortOptions,
         ],
-        'perfectionist/sort-maps': [
-            'error',
-            basePerfectionistSortOptions,
-        ],
         'perfectionist/sort-modules': [
             'error',
             {
@@ -184,14 +180,6 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             },
         ],
         'perfectionist/sort-object-types': [
-            'error',
-            basePerfectionistSortOptions,
-        ],
-        'perfectionist/sort-objects': [
-            'error',
-            basePerfectionistSortOptions,
-        ],
-        'perfectionist/sort-sets': [
             'error',
             basePerfectionistSortOptions,
         ],

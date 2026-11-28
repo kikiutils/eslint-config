@@ -128,10 +128,8 @@ export const generatePackageExports: CustomExports = async (exports, { chunks })
 function createExportTarget(moduleName: string): ExportTarget {
     if (!isTypesOnly(moduleName)) return `./dist/${moduleName}.js`;
     return {
-        /* eslint-disable perfectionist/sort-objects */
         types: `./dist/${moduleName}.d.ts`,
         default: null,
-        /* eslint-enable perfectionist/sort-objects */
     };
 }
 
