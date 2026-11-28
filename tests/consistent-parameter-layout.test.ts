@@ -645,7 +645,7 @@ describe('consistent-parameter-layout in Vue', () => {
             expect(result.output).toMatch(/\n\s*\)/);
             expect(result.output).not.toContain(', 3');
             expect(result.output).not.toContain(', 4');
-            if (input.includes('reason')) expect(result.output).toContain('reason');
+            expect(result.output.includes('reason')).toBe(input.includes('reason'));
             expect(linter.verifyAndFix(result.output, formatConfigs, options).fixed).toBe(false);
         },
     );

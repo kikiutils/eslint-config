@@ -212,7 +212,7 @@ describe('consistent-condition-layout', () => {
                 const options = { filename };
                 const result = linter.verifyAndFix(input, configs, options);
                 expect(result.messages).toEqual([]);
-                if ('output' in fixture) expect(result.output).toBe(fixture.output);
+                expect(result).toMatchObject('output' in fixture ? { output: fixture.output } : {});
                 expect(result.output).toMatch(/\(\n/);
                 expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
             },
