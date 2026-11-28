@@ -29,7 +29,7 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             'multi-line',
         ],
         'jsdoc/check-param-names': [
-            'warn',
+            'error',
             { disableMissingParamChecks: true },
         ],
         'jsdoc/check-tag-names': 'error',

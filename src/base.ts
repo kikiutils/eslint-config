@@ -149,13 +149,7 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                 'test/valid-describe-callback': 'error',
                 'test/valid-expect': 'error',
                 'test/valid-expect-in-promise': 'error',
-                'test/valid-title': [
-                    'error',
-                    {
-                        mustMatch: { it: '^should ' },
-                        mustNotMatch: { it: String.raw`\.$` },
-                    },
-                ],
+                'test/valid-title': 'error',
             },
         },
         // VS Code JSONC
