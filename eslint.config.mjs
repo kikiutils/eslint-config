@@ -1,6 +1,6 @@
 import { antfu } from '@antfu/eslint-config';
 
-// eslint-disable-next-line antfu/no-import-dist
+// eslint-disable-next-line antfu/no-import-dist -- The repo lints itself with the built config.
 import { createBaseConfigs } from './dist/base.js';
 
 export default antfu(

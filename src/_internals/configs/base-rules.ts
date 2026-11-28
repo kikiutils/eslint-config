@@ -28,6 +28,10 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             'error',
             'multi-line',
         ],
+        'eslint-comments/require-description': [
+            'error',
+            { ignore: ['eslint-enable'] },
+        ],
         'for-direction': 'error',
         'jsdoc/check-param-names': [
             'error',
@@ -90,13 +94,6 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         'perfectionist/sort-array-includes': [
             'error',
             basePerfectionistSortOptions,
-        ],
-        'perfectionist/sort-enums': [
-            'error',
-            {
-                ...basePerfectionistSortOptions,
-                sortByValue: 'never',
-            },
         ],
         'perfectionist/sort-heritage-clauses': [
             'error',
