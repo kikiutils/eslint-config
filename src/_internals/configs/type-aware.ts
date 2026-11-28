@@ -9,14 +9,19 @@ export function createTypeAwareConfig(): TypedFlatConfigItem {
             },
         },
         rules: {
+            // Core rules turned off here are replaced by their typed `ts/` versions, which report more accurately.
+            'dot-notation': 'off',
             'kikiutils/no-thenable-zod-refinement': 'error',
             'kikiutils/promise-function-async': 'error',
-            // The typed replacements below report these more accurately.
             'no-implied-eval': 'off',
             'no-throw-literal': 'off',
             'prefer-promise-reject-errors': 'off',
             'ts/await-thenable': 'error',
             'ts/consistent-type-exports': 'error',
+            'ts/dot-notation': [
+                'error',
+                { allowKeywords: true },
+            ],
             'ts/no-array-delete': 'error',
             'ts/no-base-to-string': 'error',
             'ts/no-deprecated': 'error',
@@ -41,6 +46,11 @@ export function createTypeAwareConfig(): TypedFlatConfigItem {
             'ts/no-unnecessary-template-expression': 'error',
             'ts/no-unnecessary-type-arguments': 'error',
             'ts/no-unnecessary-type-assertion': 'error',
+            'ts/no-unsafe-argument': 'error',
+            'ts/no-unsafe-assignment': 'error',
+            'ts/no-unsafe-call': 'error',
+            'ts/no-unsafe-member-access': 'error',
+            'ts/no-unsafe-return': 'error',
             'ts/only-throw-error': 'error',
             // Matches only-throw-error, which allows `any` and `unknown` by default.
             'ts/prefer-promise-reject-errors': [
@@ -52,6 +62,7 @@ export function createTypeAwareConfig(): TypedFlatConfigItem {
             ],
             'ts/promise-function-async': 'off',
             'ts/require-await': 'off',
+            'ts/restrict-plus-operands': 'error',
             // Exhaustive-switch fallbacks interpolate the `never` value into their error message.
             'ts/restrict-template-expressions': [
                 'error',

@@ -20,7 +20,7 @@ import {
 } from 'ts-extras';
 import type { UserConfig } from 'tsdown';
 
-type CustomExports = Extract<NonNullable<ExportsOptions['customExports']>, (...args: any[]) => any>;
+type CustomExports = Extract<NonNullable<ExportsOptions['customExports']>, (...args: never[]) => unknown>;
 type ExportsOptions = Extract<NonNullable<UserConfig['exports']>, { customExports?: unknown }>;
 type ExportTarget = null | string | TypesOnlyExportTarget;
 
@@ -208,7 +208,7 @@ async function verifyExports(
                 { input: JSON.stringify(specifiers) },
             );
 
-            const results: Record<string, string> = JSON.parse(output.toString());
+            const results = JSON.parse(output.toString()) as Record<string, string>;
             return specifiers.map((specifier) => {
                 const result = results[specifier]!;
                 return result.startsWith('file:') ? relative(packageDirectory, fileURLToPath(result)).replaceAll('\\', '/') : result;

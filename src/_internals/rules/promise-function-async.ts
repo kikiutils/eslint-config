@@ -50,7 +50,7 @@ export const promiseFunctionAsync: Rule.RuleModule = {
         };
 
         // The upstream rule validates that type information is available.
-        return upstream.create(Object.create(context, { report: { value: report } }));
+        return upstream.create(Object.create(context, { report: { value: report } }) as Rule.RuleContext);
     },
     meta: upstream.meta,
 };

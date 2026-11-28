@@ -7,6 +7,7 @@ import {
     GLOB_TESTS,
     GLOB_VUE,
 } from '@antfu/eslint-config';
+import type { PackageJson } from 'type-fest';
 
 import { customPlugins } from './_internals/rules';
 
@@ -116,7 +117,7 @@ export function createNuxtConfigs(): TypedFlatConfigItem[] {
 
 function hasSeoUtils(): boolean {
     try {
-        const { dependencies, devDependencies } = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'));
+        const { dependencies, devDependencies } = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as PackageJson;
         return [
             '@nuxtjs/seo',
             'nuxt-seo-utils',

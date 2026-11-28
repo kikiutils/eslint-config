@@ -1,7 +1,6 @@
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
 import kikiutilsEslintPluginVue from '@kikiutils/eslint-plugin-vue';
 import betterTailwindcss from 'eslint-plugin-better-tailwindcss';
-// @ts-expect-error No declare file.
 import promise from 'eslint-plugin-promise';
 
 import { createBaseRules } from './_internals/configs/base-rules';
@@ -49,6 +48,7 @@ export function createVueConfig(environment: 'bun' | 'node' = 'node'): TypedFlat
                 'error',
                 { default: 'array-simple' },
             ],
+            'ts/no-explicit-any': 'error',
             'vue/attribute-hyphenation': 'error',
             'vue/attributes-order': 'off',
             'vue/block-order': [

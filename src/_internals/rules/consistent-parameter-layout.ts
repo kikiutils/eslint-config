@@ -16,7 +16,8 @@ type ListItem = CallNode['arguments'][number] | FunctionNode['params'][number];
 
 export const consistentParameterLayout: Rule.RuleModule = {
     create(context) {
-        const compactTestCalls = context.options[0]?.compactTestCalls === true;
+        const options = context.options[0] as undefined | { compactTestCalls?: boolean };
+        const compactTestCalls = options?.compactTestCalls === true;
 
         function createVisitor(tokenStore: TokenStore, isTemplate: boolean): Rule.RuleListener {
             function checkTestCallLayout(node: CallNode): void {

@@ -6,7 +6,6 @@ import {
     GLOB_TS,
     GLOB_TSX,
 } from '@antfu/eslint-config';
-// @ts-expect-error No declare file.
 import promise from 'eslint-plugin-promise';
 
 import { createBaseRules } from './_internals/configs/base-rules';
@@ -87,6 +86,7 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                     'error',
                     'constructor',
                 ],
+                'ts/no-explicit-any': 'error',
                 'ts/no-redeclare': 'off',
             },
             settings: typescriptJsdocConfig.settings,
