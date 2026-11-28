@@ -40,17 +40,21 @@ export function createTypeAwareConfig(): TypedFlatConfigItem {
             ],
             'ts/no-for-in-array': 'error',
             'ts/no-implied-eval': 'error',
+            'ts/no-meaningless-void-operator': 'error',
             'ts/no-misused-promises': 'error',
             'ts/no-misused-spread': 'error',
+            'ts/no-redundant-type-constituents': 'error',
             'ts/no-unnecessary-boolean-literal-compare': 'error',
             'ts/no-unnecessary-template-expression': 'error',
             'ts/no-unnecessary-type-arguments': 'error',
             'ts/no-unnecessary-type-assertion': 'error',
+            'ts/no-unnecessary-type-conversion': 'error',
             'ts/no-unsafe-argument': 'error',
             'ts/no-unsafe-assignment': 'error',
             'ts/no-unsafe-call': 'error',
             'ts/no-unsafe-member-access': 'error',
             'ts/no-unsafe-return': 'error',
+            'ts/no-useless-default-assignment': 'error',
             'ts/only-throw-error': 'error',
             // Matches only-throw-error, which allows `any` and `unknown` by default.
             'ts/prefer-promise-reject-errors': [
@@ -76,6 +80,7 @@ export function createTypeAwareConfig(): TypedFlatConfigItem {
                 'error',
                 { considerDefaultExhaustiveForUnions: true },
             ],
+            'ts/use-unknown-in-catch-callback-variable': 'error',
         },
     };
 }

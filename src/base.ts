@@ -150,6 +150,8 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                 'test/valid-expect': 'error',
                 'test/valid-expect-in-promise': 'error',
                 'test/valid-title': 'error',
+                // Mocks and partial fixtures often need `any`.
+                'ts/no-explicit-any': 'off',
             },
         },
         // VS Code JSONC
