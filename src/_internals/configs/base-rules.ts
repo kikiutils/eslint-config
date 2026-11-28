@@ -28,6 +28,7 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             'error',
             'multi-line',
         ],
+        'for-direction': 'error',
         'jsdoc/check-param-names': [
             'error',
             { disableMissingParamChecks: true },
@@ -55,11 +56,15 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             1,
         ],
         'no-constant-binary-expression': 'error',
+        'no-constant-condition': 'error',
+        'no-constructor-return': 'error',
+        'no-dupe-else-if': 'error',
         // An ignored error needs at least a comment in the block saying why.
         'no-empty': [
             'error',
             { allowEmptyCatch: false },
         ],
+        'no-empty-static-block': 'error',
         'no-promise-executor-return': [
             'error',
             { allowVoid: true },
@@ -79,6 +84,8 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             'error',
             ...restrictedSyntax,
         ],
+        'no-unassigned-vars': 'error',
+        'no-unsafe-optional-chaining': 'error',
         'no-useless-assignment': 'error',
         'perfectionist/sort-array-includes': [
             'error',
@@ -203,6 +210,7 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         'promise/no-return-in-finally': 'error',
         'promise/no-return-wrap': 'error',
         'require-await': 'off',
+        'require-yield': 'error',
         'style/array-bracket-newline': [
             'error',
             { multiline: true },
@@ -299,6 +307,10 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             'error',
             'always',
         ],
+        'unicorn/no-array-callback-reference': 'error',
+        'unicorn/no-array-fill-with-reference-type': 'error',
+        'unicorn/no-await-in-promise-methods': 'error',
+        'unicorn/no-single-promise-in-promise-methods': 'error',
         'unicorn/no-useless-promise-resolve-reject': 'error',
         'unicorn/no-useless-spread': 'error',
         'unicorn/prefer-array-find': 'error',
