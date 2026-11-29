@@ -135,7 +135,16 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                         test: 'for',
                     },
                 ],
-                'test/expect-expect': 'error',
+                // Type tests assert with `expectTypeOf()`, and shared checks are `expect*` helpers.
+                'test/expect-expect': [
+                    'error',
+                    {
+                        assertFunctionNames: [
+                            'assert*',
+                            'expect*',
+                        ],
+                    },
+                ],
                 'test/no-commented-out-tests': 'error',
                 'test/no-conditional-expect': 'error',
                 'test/no-disabled-tests': 'error',

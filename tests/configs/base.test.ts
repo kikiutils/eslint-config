@@ -182,6 +182,38 @@ describe.concurrent('base eslint config factory', () => {
         });
     });
 
+    describe('assertion detection', () => {
+        let configs: TypedFlatConfigItem[];
+
+        beforeAll(async () => {
+            configs = createSyntaxConfigs(
+                await antfu({ typescript: true }, createBaseConfigs()),
+                (id) => id === 'test/expect-expect',
+            );
+        });
+
+        it.for([
+            [
+                'it(\'case\', () => { run(); });',
+                ['test/expect-expect'],
+            ],
+            [
+                'it(\'case\', () => { expectTypeOf(run).returns.toBeNumber(); });',
+                [],
+            ],
+            [
+                'it(\'case\', ({ expect }) => { expectLeaf(expect, run()); });',
+                [],
+            ],
+            [
+                'it(\'case\', ({ expect }) => { expect.soft(run()).toBe(1); });',
+                [],
+            ],
+        ] as const)('should count expect and assert helpers as assertions: %s', ([body, expected], { expect }) => {
+            expect(verifyRuleIds(`import { it } from 'vitest';\n${body}`, configs, 'fixture.test.ts')).toEqual(expected);
+        });
+    });
+
     describe('test file scope', () => {
         let configs: TypedFlatConfigItem[];
 
