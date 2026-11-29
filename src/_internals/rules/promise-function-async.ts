@@ -1,16 +1,12 @@
 import tseslint from '@typescript-eslint/eslint-plugin';
 import type { Rule } from 'eslint';
 import type {
-    Node,
     SignatureDeclaration,
     Type,
     TypeChecker,
 } from 'typescript';
 
-interface ParserServices {
-    esTreeNodeToTSNodeMap: { get: (node: unknown) => Node };
-    program: { getTypeChecker: () => TypeChecker };
-}
+import type { ParserServices } from './utils';
 
 const upstream = tseslint.rules['promise-function-async'] as unknown as Rule.RuleModule;
 const promiseMembers = new Set([

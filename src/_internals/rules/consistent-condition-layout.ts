@@ -3,8 +3,11 @@ import type {
     Rule,
 } from 'eslint';
 
-import type { TokenStore } from '../utils';
-import { defineScriptAndTemplateVisitors } from '../utils';
+import type { TokenStore } from './utils';
+import {
+    defineScriptAndTemplateVisitors,
+    insertNewlines,
+} from './utils';
 
 type LogicalNode = Extract<Rule.Node, { type: 'LogicalExpression' }>;
 
@@ -89,13 +92,7 @@ export const consistentConditionLayout: Rule.RuleModule = {
 
                 if (newlineOffsets.length) {
                     context.report({
-                        fix: (fixer) => newlineOffsets.map((offset) => fixer.insertTextBeforeRange(
-                            [
-                                offset,
-                                offset,
-                            ],
-                            '\n',
-                        )),
+                        fix: insertNewlines(newlineOffsets),
                         messageId: 'newline',
                         node,
                     });

@@ -1,15 +1,11 @@
 import type { Rule } from 'eslint';
 import type {
-    Node,
     Type,
     TypeChecker,
     TypeReference,
 } from 'typescript';
 
-interface ParserServices {
-    esTreeNodeToTSNodeMap: { get: (node: unknown) => Node };
-    program: { getTypeChecker: () => TypeChecker };
-}
+import type { ParserServices } from './utils';
 
 const refinementMethods = new Set([
     'check',

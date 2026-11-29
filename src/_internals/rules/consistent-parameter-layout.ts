@@ -3,8 +3,12 @@ import type {
     Rule,
 } from 'eslint';
 
-import type { TokenStore } from '../utils';
-import { defineScriptAndTemplateVisitors } from '../utils';
+import type { TokenStore } from './utils';
+import {
+    defineScriptAndTemplateVisitors,
+    insertNewlines,
+    isMemberNamed,
+} from './utils';
 
 type CallNode = Extract<Rule.Node, { type: 'CallExpression' | 'NewExpression' }> & { typeArguments?: Rule.Node };
 type FunctionNode = Extract<
@@ -13,14 +17,6 @@ type FunctionNode = Extract<
 >;
 
 type ListItem = CallNode['arguments'][number] | FunctionNode['params'][number];
-type MemberNode = Extract<CallNode['callee'], { type: 'MemberExpression' }>;
-
-function isMemberNamed(node: CallNode['callee'], name: string): node is MemberNode {
-    return node.type === 'MemberExpression'
-      && !node.computed
-      && node.property.type === 'Identifier'
-      && node.property.name === name;
-}
 
 // Matches `it`, `describe`, their `.concurrent` forms, and the call that `.for(cases)` returns.
 function isTestCall(callee: CallNode['callee']): boolean {
@@ -40,13 +36,15 @@ export const consistentParameterLayout: Rule.RuleModule = {
         const compactTestCalls = options?.compactTestCalls === true;
 
         function createVisitor(tokenStore: TokenStore, isTemplate: boolean): Rule.RuleListener {
+            const getCallOpeningParen = (node: CallNode) => tokenStore.getTokenAfter(
+                node.typeArguments ?? node.callee,
+                (token) => token.type === 'Punctuator' && token.value === '(',
+            );
+
             function checkTestCallLayout(node: CallNode): void {
                 const items = node.arguments;
                 if (!items.length) return;
-                const openingParen = tokenStore.getTokenAfter(
-                    node.typeArguments ?? node.callee,
-                    (token) => token.type === 'Punctuator' && token.value === '(',
-                )!;
+                const openingParen = getCallOpeningParen(node)!;
 
                 const closingParen = tokenStore.getLastToken(node)!;
                 const previous = tokenStore.getTokenBefore(closingParen)!;
@@ -124,10 +122,7 @@ export const consistentParameterLayout: Rule.RuleModule = {
                 if (isSingleParameter && (firstType === 'JSXElement' || firstType === 'JSXFragment')) return;
                 let openingParen;
                 if (node.type === 'CallExpression' || node.type === 'NewExpression') {
-                    openingParen = tokenStore.getTokenAfter(
-                        node.typeArguments ?? node.callee,
-                        (token) => token.type === 'Punctuator' && token.value === '(',
-                    );
+                    openingParen = getCallOpeningParen(node);
                 } else {
                     openingParen = tokenStore.getTokenBefore(first);
                 }
@@ -190,13 +185,7 @@ export const consistentParameterLayout: Rule.RuleModule = {
 
                     if (newlineOffsets.length) {
                         context.report({
-                            fix: (fixer) => newlineOffsets.map((offset) => fixer.insertTextBeforeRange(
-                                [
-                                    offset,
-                                    offset,
-                                ],
-                                '\n',
-                            )),
+                            fix: insertNewlines(newlineOffsets),
                             messageId: 'newline',
                             node: first,
                         });

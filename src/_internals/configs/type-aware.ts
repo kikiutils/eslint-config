@@ -1,4 +1,5 @@
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
+import typefest from 'eslint-plugin-typefest';
 
 export function createTypeAwareConfig(): TypedFlatConfigItem {
     return {
@@ -8,6 +9,7 @@ export function createTypeAwareConfig(): TypedFlatConfigItem {
                 tsconfigRootDir: process.cwd(),
             },
         },
+        plugins: { typefest },
         rules: {
             // Core rules turned off here are replaced by their typed `ts/` versions, which report more accurately.
             'dot-notation': 'off',
@@ -81,6 +83,15 @@ export function createTypeAwareConfig(): TypedFlatConfigItem {
                 { considerDefaultExhaustiveForUnions: true },
             ],
             'ts/use-unknown-in-catch-callback-variable': 'error',
+            'typefest/prefer-ts-extras-is-present-filter': 'error',
+            'typefest/prefer-ts-extras-object-entries': 'error',
+            'typefest/prefer-ts-extras-object-has-own': 'error',
+            'typefest/prefer-ts-extras-object-keys': 'error',
+            'typefest/prefer-ts-extras-object-values': 'error',
+            'typefest/prefer-type-fest-array-values': 'error',
+            'typefest/prefer-type-fest-arrayable': 'error',
+            'typefest/prefer-type-fest-unknown-record': 'error',
+            'typefest/prefer-type-fest-value-of': 'error',
         },
     };
 }

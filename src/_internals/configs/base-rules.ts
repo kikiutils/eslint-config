@@ -1,7 +1,5 @@
 import type { Rules } from '@antfu/eslint-config';
 
-import { restrictedSyntax } from './restricted-syntax';
-
 const basePerfectionistSortOptions = {
     ignoreCase: false,
     type: 'natural',
@@ -84,9 +82,15 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
                 ],
             },
         ],
+        // Repeats antfu's entries because a later config replaces the whole option list.
         'no-restricted-syntax': [
             'error',
-            ...restrictedSyntax,
+            'TSEnumDeclaration[const=true]',
+            'TSExportAssignment',
+            {
+                message: 'Use `axios.isAxiosError(error)`; `instanceof` fails when the error comes from another copy of axios.',
+                selector: 'BinaryExpression[operator="instanceof"][right.name="AxiosError"]',
+            },
         ],
         'no-unassigned-vars': 'error',
         'no-unsafe-optional-chaining': 'error',
@@ -189,10 +193,7 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         ],
         'perfectionist/sort-switch-case': [
             'error',
-            {
-                ignoreCase: false,
-                type: 'natural',
-            },
+            basePerfectionistSortOptions,
         ],
         'perfectionist/sort-union-types': [
             'error',
@@ -290,14 +291,6 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
                     'function',
                 ],
                 prev: '*',
-            },
-            {
-                blankLine: 'always',
-                next: '*',
-                prev: [
-                    'class',
-                    'function',
-                ],
             },
         ],
         'style/semi': [

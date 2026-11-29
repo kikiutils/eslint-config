@@ -1,32 +1,44 @@
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
+import {
+    jsdoc,
+    node,
+    unicorn,
+} from '@antfu/eslint-config';
 import kikiutilsEslintPluginVue from '@kikiutils/eslint-plugin-vue';
 import betterTailwindcss from 'eslint-plugin-better-tailwindcss';
 import promise from 'eslint-plugin-promise';
+import { objectEntries } from 'ts-extras';
 
 import { createBaseRules } from './_internals/configs/base-rules';
-import { typescriptJsdocConfig } from './_internals/configs/jsdoc';
 import { createTypeAwareConfig } from './_internals/configs/type-aware';
-import { createTypefestConfig } from './_internals/configs/typefest';
-import { customPlugins } from './_internals/rules';
+import { typescriptConfig } from './_internals/configs/typescript';
+import { kikiutilsPlugin } from './_internals/rules';
 
-export function createVueConfig(environment: 'bun' | 'node' = 'node'): TypedFlatConfigItem {
+export async function createVueConfig(environment: 'bun' | 'node' = 'node'): Promise<TypedFlatConfigItem> {
+    // antfu scopes these rule sets to JS and TS files; `<script>` blocks need them too.
+    const scriptConfigs = await Promise.all([
+        jsdoc(),
+        node(),
+        unicorn(),
+    ]);
+
     const typeAwareConfig = createTypeAwareConfig();
-    const typefestConfig = createTypefestConfig();
     return {
+        name: 'kikiutils/vue',
         files: ['**/*.vue'],
         languageOptions: typeAwareConfig.languageOptions,
         plugins: {
-            ...typefestConfig.plugins,
+            ...typeAwareConfig.plugins,
             '@kikiutils/vue': kikiutilsEslintPluginVue,
             'better-tailwindcss': betterTailwindcss,
-            'kikiutils': customPlugins,
+            'kikiutils': kikiutilsPlugin,
             promise,
         },
         rules: {
+            ...Object.fromEntries(scriptConfigs.flat().flatMap((config) => objectEntries(config.rules ?? {}))),
             ...createBaseRules(environment),
-            ...typescriptJsdocConfig.rules,
+            ...typescriptConfig.rules,
             ...typeAwareConfig.rules,
-            ...typefestConfig.rules,
             '@kikiutils/vue/attributes-order': [
                 'error',
                 {
@@ -43,11 +55,8 @@ export function createVueConfig(environment: 'bun' | 'node' = 'node'): TypedFlat
             'better-tailwindcss/no-deprecated-classes': 'warn',
             'better-tailwindcss/no-duplicate-classes': 'error',
             'better-tailwindcss/no-unnecessary-whitespace': 'error',
-            'ts/array-type': [
-                'error',
-                { default: 'array-simple' },
-            ],
-            'ts/no-explicit-any': 'error',
+            // Keeps antfu's Vue setting, which the spread node rules above would re-enable.
+            'node/prefer-global/process': 'off',
             'vue/attribute-hyphenation': 'error',
             'vue/attributes-order': 'off',
             'vue/block-order': [
@@ -94,6 +103,6 @@ export function createVueConfig(environment: 'bun' | 'node' = 'node'): TypedFlat
             'vue/require-macro-variable-name': 'error',
             'vue/require-typed-ref': 'error',
         },
-        settings: typescriptJsdocConfig.settings,
+        settings: typescriptConfig.settings,
     };
 }

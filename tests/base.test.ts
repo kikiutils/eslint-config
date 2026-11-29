@@ -16,7 +16,7 @@ import { createVueConfig } from '../src/vue';
 import { createSyntaxConfigs } from './utils';
 
 describe.concurrent('base eslint config factory', () => {
-    it('should use node import sorting by default and forward explicit bun environment', ({ expect }) => {
+    it('should use node import sorting by default and forward explicit bun environment', async ({ expect }) => {
         expect(createBaseRules()['perfectionist/sort-imports']).toMatchObject([
             'error',
             {
@@ -34,7 +34,7 @@ describe.concurrent('base eslint config factory', () => {
             { environment: 'bun' },
         ]);
 
-        expect(createVueConfig('bun').rules?.['perfectionist/sort-imports']).toMatchObject([
+        expect((await createVueConfig('bun')).rules?.['perfectionist/sort-imports']).toMatchObject([
             'error',
             { environment: 'bun' },
         ]);

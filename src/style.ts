@@ -3,6 +3,7 @@ import format from 'eslint-plugin-format';
 
 function createPrettierCssConfig(parser: 'css' | 'scss'): TypedFlatConfigItem {
     return {
+        name: `kikiutils/style/${parser}`,
         files: [`**/*.${parser}`],
         languageOptions: { parser: format.parserPlain },
         plugins: { format },

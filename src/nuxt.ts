@@ -9,9 +9,8 @@ import {
 } from '@antfu/eslint-config';
 import type { PackageJson } from 'type-fest';
 
-import { customPlugins } from './_internals/rules';
+import { kikiutilsPlugin } from './_internals/rules';
 
-// Server helpers that `nuxt/server` provides since Nuxt 4.6.
 const nuxtServerHelpers = [
     'clearSession',
     'createError',
@@ -63,11 +62,12 @@ export function createNuxtConfigs(): TypedFlatConfigItem[] {
 
     return [
         {
+            name: 'kikiutils/nuxt',
             files: [
                 GLOB_SRC,
                 GLOB_VUE,
             ],
-            plugins: { kikiutils: customPlugins },
+            plugins: { kikiutils: kikiutilsPlugin },
             rules: {
                 'kikiutils/no-composable-in-head-getter': 'error',
                 'kikiutils/no-restricted-nuxt-syntax': [
@@ -77,6 +77,7 @@ export function createNuxtConfigs(): TypedFlatConfigItem[] {
             },
         },
         {
+            name: 'kikiutils/nuxt/pages',
             files: ['**/pages/**/*.{ts,vue}'],
             rules: {
                 'kikiutils/no-restricted-nuxt-page-syntax': [
@@ -89,11 +90,13 @@ export function createNuxtConfigs(): TypedFlatConfigItem[] {
             },
         },
         {
+            name: 'kikiutils/nuxt/server-routes',
             files: ['**/server/{api,routes}/**/*.?([cm])[jt]s'],
             ignores: GLOB_TESTS,
             rules: { 'kikiutils/nitro-route-method-suffix': 'error' },
         },
         {
+            name: 'kikiutils/nuxt/server',
             files: ['**/server/**/*.?([cm])[jt]s'],
             rules: {
                 'kikiutils/no-restricted-nuxt-server-imports': [

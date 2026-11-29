@@ -2,11 +2,23 @@ import type {
     Rule,
     SourceCode,
 } from 'eslint';
+import type {
+    Node,
+    TypeChecker,
+} from 'typescript';
+
+type Callee = Extract<Rule.Node, { type: 'CallExpression' }>['callee'];
+type MemberNode = Extract<Callee, { type: 'MemberExpression' }>;
 
 export type TokenStore = Pick<
     SourceCode,
     'commentsExistBetween' | 'getLastToken' | 'getTokenAfter' | 'getTokenBefore' | 'getTokensBetween'
 >;
+
+export interface ParserServices {
+    esTreeNodeToTSNodeMap: { get: (node: unknown) => Node };
+    program: { getTypeChecker: () => TypeChecker };
+}
 
 interface TemplateParserServices {
     defineTemplateBodyVisitor?: (
@@ -29,4 +41,21 @@ export function defineScriptAndTemplateVisitors(
         createVisitor(parserServices.getTemplateBodyTokenStore(), true),
         scriptVisitor,
     );
+}
+
+export function insertNewlines(offsets: readonly number[]): Rule.ReportFixer {
+    return (fixer) => offsets.map((offset) => fixer.insertTextBeforeRange(
+        [
+            offset,
+            offset,
+        ],
+        '\n',
+    ));
+}
+
+export function isMemberNamed(node: Callee, name: string): node is MemberNode {
+    return node.type === 'MemberExpression'
+      && !node.computed
+      && node.property.type === 'Identifier'
+      && node.property.name === name;
 }

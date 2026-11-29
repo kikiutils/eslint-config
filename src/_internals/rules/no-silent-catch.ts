@@ -1,5 +1,7 @@
 import type { Rule } from 'eslint';
 
+import { isMemberNamed } from './utils';
+
 type CallArgument = Extract<Rule.Node, { type: 'CallExpression' }>['arguments'][number];
 type Expression = Exclude<CallArgument, { type: 'SpreadElement' }>;
 
@@ -25,10 +27,7 @@ export const noSilentCatch: Rule.RuleModule = {
                 const { callee } = node;
                 const callback = node.arguments[0];
                 if (
-                    callee.type !== 'MemberExpression'
-                    || callee.computed
-                    || callee.property.type !== 'Identifier'
-                    || callee.property.name !== 'catch'
+                    !isMemberNamed(callee, 'catch')
                     || !callback
                     || !isSilent(callback)
                 ) return;

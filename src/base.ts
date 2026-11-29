@@ -9,17 +9,13 @@ import {
 import promise from 'eslint-plugin-promise';
 
 import { createBaseRules } from './_internals/configs/base-rules';
-import {
-    jsdocSettings,
-    typescriptJsdocConfig,
-} from './_internals/configs/jsdoc';
+import { jsdocSettings } from './_internals/configs/jsdoc';
 import { createTypeAwareConfig } from './_internals/configs/type-aware';
-import { createTypefestConfig } from './_internals/configs/typefest';
-import { customPlugins } from './_internals/rules';
+import { typescriptConfig } from './_internals/configs/typescript';
+import { kikiutilsPlugin } from './_internals/rules';
 
 export { createBaseRules };
 
-// Constants/Variables
 const vscodeOrderSensitiveArrayProperties = [
     'args',
     'autoAttachSmartPattern',
@@ -32,11 +28,10 @@ const vscodeOrderSensitiveArrayProperties = [
     'skipFiles',
 ].join('|');
 
-// Functions
 export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFlatConfigItem[] {
     return [
-        // All files
         {
+            name: 'kikiutils/base',
             rules: {
                 'e18e/ban-dependencies': [
                     'error',
@@ -49,8 +44,8 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                 ],
             },
         },
-        // JavaScript and TypeScript
         {
+            name: 'kikiutils/javascript',
             files: [
                 GLOB_JS,
                 GLOB_JSX,
@@ -58,7 +53,7 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                 GLOB_TSX,
             ],
             plugins: {
-                kikiutils: customPlugins,
+                kikiutils: kikiutilsPlugin,
                 promise,
             },
             rules: {
@@ -70,47 +65,25 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
             },
             settings: jsdocSettings,
         },
-        // TypeScript
         {
+            ...typescriptConfig,
+            name: 'kikiutils/typescript',
             files: [
                 GLOB_TS,
                 GLOB_TSX,
             ],
-            rules: {
-                ...typescriptJsdocConfig.rules,
-                'ts/array-type': [
-                    'error',
-                    { default: 'array-simple' },
-                ],
-                'ts/consistent-generic-constructors': [
-                    'error',
-                    'constructor',
-                ],
-                'ts/no-explicit-any': 'error',
-                'ts/no-redeclare': 'off',
-            },
-            settings: typescriptJsdocConfig.settings,
         },
-        // Type-aware TypeScript
         {
             ...createTypeAwareConfig(),
+            name: 'kikiutils/type-aware',
             files: [
                 GLOB_TS,
                 GLOB_TSX,
             ],
             ignores: ['**/*.config.?([cm])ts'],
         },
-        // Type-fest and ts-extras
         {
-            ...createTypefestConfig(),
-            files: [
-                GLOB_TS,
-                GLOB_TSX,
-            ],
-            ignores: ['**/*.config.?([cm])ts'],
-        },
-        // Tests
-        {
+            name: 'kikiutils/tests',
             files: GLOB_TESTS,
             rules: {
                 'kikiutils/consistent-parameter-layout': [
@@ -162,8 +135,8 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                 'ts/no-explicit-any': 'off',
             },
         },
-        // VS Code JSONC
         {
+            name: 'kikiutils/vscode',
             files: ['**/.vscode/*.json'],
             rules: {
                 'jsonc/sort-array-values': [
@@ -188,8 +161,14 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
             },
         },
         // Ignore all extracted Markdown code blocks, but keep linting Markdown itself.
-        { ignores: ['**/*.md/**'] },
+        {
+            name: 'kikiutils/ignores/markdown-code-blocks',
+            ignores: ['**/*.md/**'],
+        },
         // Serena's project files (`project.yml`, memories) are tool-generated and may be tracked.
-        { ignores: ['**/.serena/**'] },
+        {
+            name: 'kikiutils/ignores/serena',
+            ignores: ['**/.serena/**'],
+        },
     ];
 }

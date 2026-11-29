@@ -18,7 +18,7 @@ const coreRules = builtinRules;
 const noRestrictedImports = coreRules.get('no-restricted-imports')!;
 const noRestrictedSyntax = coreRules.get('no-restricted-syntax')!;
 
-export const customPlugins = {
+export const kikiutilsPlugin = {
     rules: {
         'comment-indent': commentIndent,
         'compact-iteration-layout': compactIterationLayout,
