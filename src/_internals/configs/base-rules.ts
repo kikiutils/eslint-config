@@ -91,6 +91,10 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
                 message: 'Use `axios.isAxiosError(error)`; `instanceof` fails when the error comes from another copy of axios.',
                 selector: 'BinaryExpression[operator="instanceof"][right.name="AxiosError"]',
             },
+            {
+                message: '`structuredClone()` drops prototypes, turning class instances such as `ObjectId` into plain objects, and throws on Vue reactive proxies. Use `cloneDeep()` from es-toolkit, or spread only the level you change.',
+                selector: 'CallExpression[callee.name="structuredClone"]',
+            },
         ],
         'no-unassigned-vars': 'error',
         'no-unsafe-optional-chaining': 'error',

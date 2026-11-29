@@ -74,6 +74,10 @@ describe.concurrent('base eslint config factory', () => {
                 'no-restricted-syntax',
             ],
             [
+                'const filter = structuredClone(countFilter);',
+                'no-restricted-syntax',
+            ],
+            [
                 'try { run(); } catch {}',
                 'no-empty',
             ],
