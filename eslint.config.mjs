@@ -9,5 +9,10 @@ export default antfu(
         typescript: true,
     },
     createBaseConfigs(),
-    { rules: { 'ts/explicit-function-return-type': 'off' } },
+    {
+        rules: {
+            'node/no-unpublished-import': 'error',
+            'ts/explicit-function-return-type': 'off',
+        },
+    },
 );
