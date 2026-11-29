@@ -8,6 +8,19 @@ import { defineScriptAndTemplateVisitors } from '../utils';
 
 type LogicalNode = Extract<Rule.Node, { type: 'LogicalExpression' }>;
 
+const comparisonOperators = new Set([
+    '!=',
+    '!==',
+    '<',
+    '<=',
+    '==',
+    '===',
+    '>',
+    '>=',
+    'in',
+    'instanceof',
+]);
+
 export const consistentConditionLayout: Rule.RuleModule = {
     create(context) {
         function createVisitor(tokenStore: TokenStore): Rule.RuleListener {
@@ -91,20 +104,7 @@ export const consistentConditionLayout: Rule.RuleModule = {
 
             return {
                 BinaryExpression: (node) => {
-                    if (
-                        [
-                            '!=',
-                            '!==',
-                            '<',
-                            '<=',
-                            '==',
-                            '===',
-                            '>',
-                            '>=',
-                            'in',
-                            'instanceof',
-                        ].includes(node.operator)
-                    ) checkParentheses(node);
+                    if (comparisonOperators.has(node.operator)) checkParentheses(node);
                 },
                 DoWhileStatement: (node) => checkParentheses(node.test),
                 IfStatement: (node) => checkParentheses(node.test),
