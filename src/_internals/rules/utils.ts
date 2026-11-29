@@ -20,6 +20,8 @@ export interface ParserServices {
     program: { getTypeChecker: () => TypeChecker };
 }
 
+export const composablePattern = /^use[A-Z]/;
+
 interface TemplateParserServices {
     defineTemplateBodyVisitor?: (
         templateVisitor: Rule.RuleListener,

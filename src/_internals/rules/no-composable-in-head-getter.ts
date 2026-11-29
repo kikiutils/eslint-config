@@ -2,6 +2,7 @@ import type { Rule } from 'eslint';
 import ts from 'typescript';
 
 import type { ParserServices } from './utils';
+import { composablePattern } from './utils';
 
 type CallNode = Extract<Rule.Node, { type: 'CallExpression' }>;
 type FunctionNode = Extract<Rule.Node, { type: 'ArrowFunctionExpression' | 'FunctionExpression' }>;
@@ -14,8 +15,6 @@ const headComposables = new Set([
     'useServerHeadSafe',
     'useServerSeoMeta',
 ]);
-
-const composablePattern = /^use[A-Z]/;
 
 // Functions nested in the body are skipped: calling the outer function does not run them.
 function findCalledComposable(bodies: readonly ts.Node[]): string | undefined {
