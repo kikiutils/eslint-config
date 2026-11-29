@@ -23,18 +23,6 @@ pnpm add {{package}}
 | --- | --- |
 | `{{peer}}` | {{One line: what it adds}} |
 
-TypeScript and Vue configs enable type-aware checks using TypeScript's Project Service.
-Linted files must belong to a discoverable `tsconfig.json`; project references are supported.
-The default setup does not require an additional `typescript.tsconfigPath` option.
-JavaScript files retain syntax-only linting.
-TypeScript tool configs (`*.config.ts`, `*.config.mts`, `*.config.cts`) are excluded from type-aware checks.
-TypeScript and Vue configs also enable nine selected `eslint-plugin-typefest` rules for `type-fest` types and `ts-extras` helpers, excluding TypeScript tool configs.
-Both packages are required peer dependencies; keep `ts-extras` in runtime dependencies when application code imports its helpers.
-Type-aware checks require Promise-returning functions to be `async` and returned promises to use `return await`.
-Both `require-await` rules are disabled so `async` wrappers can preserve Promise-based error handling without an `await`.
-Base configs keep linting Markdown itself, but exclude its code blocks from all lint rules.
-Style configs format CSS and SCSS; indented Sass (`.sass`) is not supported.
-
 ## License
 
 [MIT License](./LICENSE)
