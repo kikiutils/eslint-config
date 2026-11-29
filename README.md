@@ -1,4 +1,4 @@
-# {{package}}
+# @kikiutils/eslint-config
 
 [![npm version][npm-version-src]][npm-version-href]
 [![npm downloads][npm-downloads-src]][npm-downloads-href]
@@ -6,39 +6,67 @@
 [![codecov][codecov-src]][codecov-href]
 [![License][license-src]][license-href]
 
-{{One sentence: what the package provides and its main differentiator, plus any package-wide limit (e.g. "ESM only", "Node.js only").}}
+Opinionated flat config presets layered on [`@antfu/eslint-config`](https://github.com/antfu/eslint-config), with type-aware TypeScript and Vue checks and custom rules, built for the author's own repositories. ESM only.
 
 - [✨ Release Notes](./CHANGELOG.md)
 
 ## Installation
 
 ```bash
-pnpm add {{package}}
+pnpm add -D @antfu/eslint-config @kikiutils/eslint-config eslint ts-extras type-fest typescript
 ```
 
-<!-- Drop this section if the package has no optional peer dependencies. -->
+Keep `ts-extras` in `dependencies` instead when application code imports its helpers.
+
 ## Optional Peer Dependencies
 
 | Package | Enables |
 | --- | --- |
-| `{{peer}}` | {{One line: what it adds}} |
+| `tailwindcss` | Tailwind CSS class checks in Vue templates |
+
+## Usage
+
+```ts
+// eslint.config.ts
+import { antfu } from '@antfu/eslint-config';
+import { createBaseConfigs } from '@kikiutils/eslint-config/base';
+import { createNuxtConfigs } from '@kikiutils/eslint-config/nuxt';
+import { createStyleFilesConfigs } from '@kikiutils/eslint-config/style';
+import { createVueConfig } from '@kikiutils/eslint-config/vue';
+
+export default antfu(
+    {
+        typescript: true,
+        vue: true,
+    },
+    createBaseConfigs(),
+    createStyleFilesConfigs(),
+    createNuxtConfigs(),
+    createVueConfig(),
+);
+```
+
+- Only `createBaseConfigs()` is required; the other presets cover Vue, Nuxt, and CSS/SCSS files (indented `.sass` is not supported).
+- `createNuxtConfigs()` turns off the SSR-only rules when `nuxt.config.*` sets `ssr: false`; pass `{ ssr }` to override.
+- Type-aware checks use TypeScript's Project Service, so linted TypeScript and Vue files must belong to a discoverable `tsconfig.json`.
+- `kikiutils/prefer-enhanced-date` fixes code to `EnhancedDate` from `@kikiutils/shared` v24 or later; install it, or turn the rule off.
 
 ## License
 
 [MIT License](./LICENSE)
 
 <!-- Badges -->
-[npm-version-href]: https://npmjs.com/package/{{package}}
-[npm-version-src]: https://img.shields.io/npm/v/{{package}}/latest.svg?colorA=18181b&colorB=28cf8d&style=flat
+[npm-version-href]: https://npmjs.com/package/@kikiutils/eslint-config
+[npm-version-src]: https://img.shields.io/npm/v/@kikiutils/eslint-config/latest.svg?colorA=18181b&colorB=28cf8d&style=flat
 
-[npm-downloads-href]: https://npmjs.com/package/{{package}}
-[npm-downloads-src]: https://img.shields.io/npm/dm/{{package}}.svg?colorA=18181b&colorB=28cf8d&style=flat
+[npm-downloads-href]: https://npmjs.com/package/@kikiutils/eslint-config
+[npm-downloads-src]: https://img.shields.io/npm/dm/@kikiutils/eslint-config.svg?colorA=18181b&colorB=28cf8d&style=flat
 
 [node-href]: ./package.json
-[node-src]: https://img.shields.io/node/v/{{package}}?colorA=18181b&colorB=28cf8d&style=flat
+[node-src]: https://img.shields.io/node/v/@kikiutils/eslint-config?colorA=18181b&colorB=28cf8d&style=flat
 
-[codecov-href]: https://codecov.io/gh/{{owner}}/{{repo}}
-[codecov-src]: https://codecov.io/gh/{{owner}}/{{repo}}/graph/badge.svg?token={{codecov_token}}
+[codecov-href]: https://codecov.io/gh/kikiutils/eslint-config
+[codecov-src]: https://codecov.io/gh/kikiutils/eslint-config/graph/badge.svg
 
-[license-href]: https://github.com/{{owner}}/{{repo}}/blob/main/LICENSE
-[license-src]: https://img.shields.io/github/license/{{owner}}/{{repo}}?colorA=18181b&colorB=28cf8d&style=flat
+[license-href]: https://github.com/kikiutils/eslint-config/blob/main/LICENSE
+[license-src]: https://img.shields.io/github/license/kikiutils/eslint-config?colorA=18181b&colorB=28cf8d&style=flat
