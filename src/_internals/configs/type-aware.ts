@@ -13,6 +13,7 @@ export function createTypeAwareConfig(): TypedFlatConfigItem {
         rules: {
             // Core rules turned off here are replaced by their typed `ts/` versions, which report more accurately.
             'dot-notation': 'off',
+            'kikiutils/no-reactive-destructure': 'error',
             'kikiutils/no-thenable-zod-refinement': 'error',
             'kikiutils/promise-function-async': 'error',
             'no-implied-eval': 'off',

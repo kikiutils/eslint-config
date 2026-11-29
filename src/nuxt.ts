@@ -120,6 +120,12 @@ export function createNuxtConfigs({ ssr = !isSsrDisabled() }: { ssr?: boolean } 
                 ],
             },
         },
+        {
+            name: 'kikiutils/nuxt/composables',
+            files: ['**/composables/**/*.?([cm])[jt]s'],
+            ignores: GLOB_TESTS,
+            rules: { 'kikiutils/no-reactive-composable-return': 'error' },
+        },
         ...ssrConfigs,
         {
             name: 'kikiutils/nuxt/pages',

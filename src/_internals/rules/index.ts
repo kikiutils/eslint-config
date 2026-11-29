@@ -6,6 +6,8 @@ import { consistentConditionLayout } from './consistent-condition-layout';
 import { consistentParameterLayout } from './consistent-parameter-layout';
 import { nitroRouteMethodSuffix } from './nitro-route-method-suffix';
 import { noComposableInHeadGetter } from './no-composable-in-head-getter';
+import { noReactiveComposableReturn } from './no-reactive-composable-return';
+import { noReactiveDestructure } from './no-reactive-destructure';
 import { noSilentCatch } from './no-silent-catch';
 import { noThenableZodRefinement } from './no-thenable-zod-refinement';
 import { promiseFunctionAsync } from './promise-function-async';
@@ -26,6 +28,8 @@ export const kikiutilsPlugin = {
         'consistent-parameter-layout': consistentParameterLayout,
         'nitro-route-method-suffix': nitroRouteMethodSuffix,
         'no-composable-in-head-getter': noComposableInHeadGetter,
+        'no-reactive-composable-return': noReactiveComposableReturn,
+        'no-reactive-destructure': noReactiveDestructure,
         'no-restricted-nuxt-app-syntax': noRestrictedSyntax,
         'no-restricted-nuxt-component-syntax': noRestrictedSyntax,
         'no-restricted-nuxt-page-syntax': noRestrictedSyntax,

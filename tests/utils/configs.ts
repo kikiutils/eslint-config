@@ -67,6 +67,6 @@ export function filterRules(
 }
 
 // The project service only type-checks files that a tsconfig includes.
-export function getTypeAwareFixturePath(extension: 'ts' | 'vue'): string {
-    return fileURLToPath(new URL(`../fixtures/type-aware/fixture.${extension}`, import.meta.url));
+export function getTypeAwareFixturePath(extension: 'ts' | 'vue', name = 'fixture'): string {
+    return fileURLToPath(new URL(`../fixtures/type-aware/${name}.${extension}`, import.meta.url));
 }
