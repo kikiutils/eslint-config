@@ -1,5 +1,17 @@
 # Changelog
 
+## v12.0.3
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.2...v12.0.3)
+
+### 🩹 Fixes
+
+- Disable ts/no-meaningless-void-operator, whose fix breaks void promise executors ([16d22cb](https://github.com/kikiutils/eslint-config/commit/16d22cb))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.0.2
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.1...v12.0.2)
