@@ -1,0 +1,448 @@
+import type {
+    AST,
+    Rule,
+    Scope,
+} from 'eslint';
+import { objectEntries } from 'ts-extras';
+
+import type { ParserServices } from './utils';
+
+type CallNode = Extract<Rule.Node, { type: 'CallExpression' }>;
+type ProvidedName = keyof typeof importSources;
+
+// Replaces the start of a call up to `range[1]` with `text`; the rest of the call stays as written.
+interface Edit {
+    provides?: ProvidedName;
+    range: AST.Range;
+    text: string;
+}
+
+interface Plan {
+    edit?: Edit;
+    replacement: string;
+    returnsDate: boolean;
+}
+
+const importSources = {
+    EnhancedDate: '@kikiutils/shared/classes/enhanced-date',
+    formatDate: '@kikiutils/shared/datetime',
+} as const;
+
+// EnhancedDate mirrors these date-fns functions with the date as `this` and the remaining arguments, options included.
+const instanceMethods = new Set([
+    ...[
+        'Days',
+        'Hours',
+        'Milliseconds',
+        'Minutes',
+        'Months',
+        'Seconds',
+        'Weeks',
+        'Years',
+    ].flatMap((unit) => [
+        `add${unit}`,
+        `sub${unit}`,
+    ]),
+    ...[
+        'Day',
+        'Minute',
+        'Month',
+        'Week',
+    ].flatMap((unit) => [
+        `endOf${unit}`,
+        `startOf${unit}`,
+    ]),
+    'differenceInCalendarDays',
+    'differenceInCalendarWeeks',
+    'differenceInMinutes',
+    'differenceInSeconds',
+    'format',
+    'formatDistanceToNow',
+    'getUnixTime',
+    'isAfter',
+    'isBefore',
+    'isEqual',
+    'isFuture',
+    'isSameDay',
+    'isSameMinute',
+    'isToday',
+    'isTomorrow',
+    'isValid',
+]);
+
+const staticMethods = new Map<string, string>(objectEntries({
+    endOfToday: 'endOfToday',
+    endOfTomorrow: 'endOfTomorrow',
+    endOfYesterday: 'endOfYesterday',
+    fromUnixTime: 'fromUnixSeconds',
+    max: 'max',
+    min: 'min',
+    parse: 'fromFormat',
+    parseISO: 'fromISO',
+    startOfToday: 'startOfToday',
+    startOfTomorrow: 'startOfTomorrow',
+    startOfYesterday: 'startOfYesterday',
+}));
+
+// Receivers that need no parentheses before a member access.
+const memberSafeTypes = new Set([
+    'CallExpression',
+    'Identifier',
+    'MemberExpression',
+    'NewExpression',
+    'ThisExpression',
+]);
+
+function findVariable(scope: Scope.Scope, name: string): Scope.Variable | undefined {
+    for (let current: null | Scope.Scope = scope; current; current = current.upper) {
+        const variable = current.set.get(name);
+        if (variable) return variable;
+    }
+}
+
+// `date-fns/fp` is curried and `date-fns/locale` has no date functions; `formatDate` is date-fns' alias of `format`.
+function getDateFnsName(source: string, importedName: string): string | undefined {
+    let name = importedName;
+    if (source !== 'date-fns') {
+        if (!source.startsWith('date-fns/') || /^date-fns\/(?:fp|locale)(?:\/|$)/.test(source)) return;
+        if (importedName === 'default') name = source.slice('date-fns/'.length);
+    }
+
+    return name === 'formatDate' ? 'format' : name;
+}
+
+function isTypeImport(node: unknown): boolean {
+    return (node as { importKind?: string }).importKind === 'type';
+}
+
+export const preferEnhancedDate: Rule.RuleModule = {
+    create(context) {
+        const { sourceCode } = context;
+        const services = sourceCode.parserServices as Partial<ParserServices> | undefined;
+        // Type information only finds receivers that already are EnhancedDate; files without it are still fixed.
+        const checker = services?.program?.getTypeChecker();
+        const nodeMap = services?.esTreeNodeToTSNodeMap;
+        // Calls are collected first so a call can chain onto the rewrite of a date-fns call in its arguments.
+        const dateFnsCalls = new Map<CallNode, string>();
+        const plans = new Map<CallNode, Plan | undefined>();
+        const chainedCalls = new Set<CallNode>();
+
+        function isEnhancedDate(node: Rule.Node): boolean {
+            if (!checker || !nodeMap) return false;
+            return checker.getTypeAtLocation(nodeMap.get(node)).getSymbol()?.getName() === 'EnhancedDate';
+        }
+
+        function isNativeDate(node: Rule.Node): boolean {
+            if (node.type !== 'Identifier' || node.name !== 'Date') return false;
+            // Value references skip type-only declarations; anything else declared as `Date` is not the global.
+            const definitions = findVariable(sourceCode.getScope(node), 'Date')?.defs ?? [];
+            return definitions.every((definition) => definition.type === 'ImportBinding' && isTypeImport(definition.parent));
+        }
+
+        // Nuxt auto-imports and globals the parser does not know show up as unresolved references.
+        function isUnresolved(name: string): boolean {
+            return sourceCode.scopeManager.globalScope!.through.some((reference) => reference.identifier.name === name);
+        }
+
+        // Returns undefined when the name cannot be provided, such as a type-only binding or a CommonJS file.
+        function provide(node: Rule.Node, fixer: Rule.RuleFixer, name: ProvidedName): Rule.Fix[] | undefined {
+            const variable = findVariable(sourceCode.getScope(node), name);
+            if (variable) {
+                // Configured globals have no definitions.
+                const isValue = variable.defs.every((definition) => definition.type !== 'ImportBinding' || (!isTypeImport(definition.node) && !isTypeImport(definition.parent)));
+                return isValue ? [] : undefined;
+            }
+
+            if (isUnresolved(name)) return [];
+            const { body, sourceType } = sourceCode.ast;
+            // Configs often parse CommonJS files as modules, so the extension decides as well.
+            if (sourceType !== 'module' || /\.c[jt]s$/.test(context.filename)) return;
+            const importText = `import { ${name} } from '${importSources[name]}';`;
+            const lastImport = body.findLast((statement) => statement.type === 'ImportDeclaration');
+            if (lastImport) {
+                // A trailing comment, such as `// eslint-disable-line`, stays on the import it belongs to.
+                const after = sourceCode.getTokenAfter(lastImport, { includeComments: true });
+                const isTrailingComment = (after?.type === 'Block' || after?.type === 'Line') && after.loc!.start.line === lastImport.loc!.end.line;
+                const end = isTrailingComment ? after.range![1] : lastImport.range![1];
+                return [
+                    fixer.insertTextAfterRange(
+                        [
+                            end,
+                            end,
+                        ],
+                        `\n${importText}`,
+                    ),
+                ];
+            }
+
+            const lastDirective = body.findLast((statement) => 'directive' in statement && !!statement.directive);
+            if (lastDirective) return [fixer.insertTextAfter(lastDirective, `\n\n${importText}`)];
+            // Comments directly above the first statement, such as JSDoc or `eslint-disable-next-line`, stay attached to it.
+            const [first] = body;
+            let start = first!.range![0];
+            let line = first!.loc!.start.line;
+            for (const comment of sourceCode.getCommentsBefore(first!).toReversed()) {
+                if ((comment.type as string) === 'Shebang' || comment.loc!.end.line + 1 < line) break;
+                start = comment.range![0];
+                line = comment.loc!.start.line;
+            }
+
+            return [
+                fixer.insertTextBeforeRange(
+                    [
+                        start,
+                        start,
+                    ],
+                    `${importText}\n\n`,
+                ),
+            ];
+        }
+
+        // Another local, date-fns, global or auto-imported `formatDate` may take other arguments, so those files keep the wrapper.
+        function isSharedFormatDateAvailable(node: Rule.Node): boolean {
+            const definitions = findVariable(sourceCode.getScope(node), 'formatDate')?.defs;
+            if (!definitions) return !isUnresolved('formatDate');
+            return definitions.length > 0 && definitions.every((definition) => definition.type === 'ImportBinding'
+              && (definition.parent as unknown as { source: { value: unknown } }).source.value === importSources.formatDate);
+        }
+
+        function withProvided(node: Rule.Node, fixer: Rule.RuleFixer, name: ProvidedName, fix: Rule.Fix): null | Rule.Fix[] {
+            const provided = provide(node, fixer, name);
+            return provided
+                ? [
+                    fix,
+                    ...provided,
+                ]
+                : null;
+        }
+
+        // Includes the parentheses written around an argument, which belong to its text.
+        function getArgumentTokens(node: Rule.Node, openParen: AST.Token): [AST.Token, AST.Token] {
+            let first = sourceCode.getFirstToken(node)!;
+            let last = sourceCode.getLastToken(node)!;
+            for (;;) {
+                const before = sourceCode.getTokenBefore(first)!;
+                const after = sourceCode.getTokenAfter(last)!;
+                if (before === openParen || before.value !== '(' || after.value !== ')') break;
+                first = before;
+                last = after;
+            }
+
+            return [
+                first,
+                last,
+            ];
+        }
+
+        function getPlan(node: CallNode): Plan | undefined {
+            if (plans.has(node)) return plans.get(node);
+            const plan = createPlan(node, dateFnsCalls.get(node)!);
+            plans.set(node, plan);
+            return plan;
+        }
+
+        function getRewrittenText(node: Rule.Node, edit: Edit): string {
+            return edit.text + sourceCode.text.slice(edit.range[1], node.range![1]);
+        }
+
+        function createPlan(node: CallNode, name: string): Plan | undefined {
+            if (node.optional || node.arguments.some((argument) => argument.type === 'SpreadElement')) return;
+            const openParen = sourceCode.getTokenAfter(node.callee, (token) => token.value === '(')!;
+            const staticMethod = staticMethods.get(name);
+            if (staticMethod) {
+                // `fromUnixSeconds()` takes no options; `fromUnixTime()` options only pick the returned Date class.
+                if (name === 'fromUnixTime' && node.arguments.length > 1) return;
+                return {
+                    edit: {
+                        provides: 'EnhancedDate',
+                        range: [
+                            node.range![0],
+                            openParen.range[0],
+                        ],
+                        text: `EnhancedDate.${staticMethod}`,
+                    },
+                    replacement: `EnhancedDate.${staticMethod}()`,
+                    returnsDate: true,
+                };
+            }
+
+            const [target, ...rest] = node.arguments as Rule.Node[];
+            if (!target || !instanceMethods.has(name)) return;
+            // A date-fns call that is rewritten too returns a new EnhancedDate, so the method chains onto its rewrite.
+            const inner = target.type === 'CallExpression' && dateFnsCalls.has(target) ? getPlan(target) : undefined;
+            const innerEdit = inner?.returnsDate ? inner.edit : undefined;
+            const isNewDate = target.type === 'NewExpression'
+              && target.callee.type === 'Identifier'
+              && (target.callee.name === 'EnhancedDate' || isNativeDate(target.callee as Rule.Node));
+
+            const isFresh = !!innerEdit || isNewDate;
+            const isExisting = !isFresh && isEnhancedDate(target);
+            const isWrapped = !isFresh && !isExisting;
+            // date-fns `isValid()` is false for anything but a Date or number, which a wrapper would parse instead.
+            if (name === 'isValid' && isWrapped) return;
+            const [firstToken, lastToken] = getArgumentTokens(target, openParen);
+            const targetText = sourceCode.text.slice(firstToken.range[0], lastToken.range[1]);
+            const closeParen = sourceCode.getLastToken(node)!;
+            const separator = rest.length ? sourceCode.getTokenAfter(lastToken)! : closeParen;
+            const hasLostComments = sourceCode.commentsExistBetween(openParen, firstToken) || sourceCode.commentsExistBetween(lastToken, separator);
+            // A wrapper copies the date before an awaited argument settles, while date-fns reads it afterwards.
+            const awaitsLater = isWrapped && rest.some((argument) => sourceCode.getTokens(argument).some((token) => token.value === 'await' || token.value === 'yield'));
+            // Shared's `formatDate` takes the same arguments and reads better than a wrapper.
+            if (name === 'format' && isWrapped && isSharedFormatDateAvailable(node)) {
+                return {
+                    edit: {
+                        provides: 'formatDate',
+                        range: [
+                            node.range![0],
+                            openParen.range[0],
+                        ],
+                        text: 'formatDate',
+                    },
+                    replacement: 'formatDate()',
+                    returnsDate: false,
+                };
+            }
+
+            let receiver = `new EnhancedDate(${targetText})`;
+            if (innerEdit) {
+                const [start, end] = target.range!;
+                receiver = sourceCode.text.slice(firstToken.range[0], start) + getRewrittenText(target, innerEdit) + sourceCode.text.slice(end, lastToken.range[1]);
+            } else if (isNewDate) {
+                const callee = target.callee as Rule.Node;
+                receiver = `new EnhancedDate${sourceCode.text.slice(callee.range![1], target.range![1]) || '()'}`;
+            } else if (isExisting) {
+                const isParenthesized = firstToken !== sourceCode.getFirstToken(target);
+                receiver = memberSafeTypes.has(target.type) || isParenthesized ? targetText : `(${targetText})`;
+            }
+
+            const replacement = `${isWrapped ? 'new EnhancedDate(date)' : 'date'}.${name}()`;
+            const returnsDate = /^(?:add|endOf|startOf|sub)[A-Z]/.test(name);
+            if (hasLostComments || awaitsLater) {
+                return {
+                    replacement,
+                    returnsDate,
+                };
+            }
+
+            // The inner rewrite is part of this edit; its own edit would overlap, and when it shares the import insertion it could win.
+            if (innerEdit) chainedCalls.add(target as CallNode);
+            return {
+                edit: {
+                    provides: innerEdit ? innerEdit.provides : isExisting ? undefined : 'EnhancedDate',
+                    range: [
+                        node.range![0],
+                        rest.length ? sourceCode.getTokenAfter(separator, { includeComments: true })!.range![0] : closeParen.range[1],
+                    ],
+                    text: `${receiver}.${name}${rest.length ? '(' : '()'}`,
+                },
+                replacement,
+                returnsDate,
+            };
+        }
+
+        function reportDateFnsCall(node: CallNode, name: string): void {
+            const plan = getPlan(node);
+            if (!plan) return;
+            const edit = chainedCalls.has(node) ? undefined : plan.edit;
+            context.report({
+                data: {
+                    name,
+                    replacement: plan.replacement,
+                },
+                fix: edit
+                    ? (fixer) => {
+                        const fix = fixer.replaceTextRange(edit.range, edit.text);
+                        return edit.provides ? withProvided(node, fixer, edit.provides, fix) : [fix];
+                    }
+                    : null,
+                messageId: 'dateFns',
+                node,
+            });
+        }
+
+        function checkNativeDateReference(identifier: Rule.Node): void {
+            const parent = identifier.parent!;
+            const isCallee = (parent.type === 'CallExpression' || parent.type === 'NewExpression') && parent.callee === identifier;
+            if (isCallee && parent.type === 'CallExpression') {
+                context.report({
+                    messageId: 'dateCall',
+                    node: parent,
+                });
+
+                return;
+            }
+
+            // `Date.now()` and other statics return numbers; `EnhancedDate` inherits them and would only add an import.
+            if (!isCallee) return;
+            context.report({
+                fix: (fixer) => withProvided(parent, fixer, 'EnhancedDate', fixer.replaceText(identifier, 'EnhancedDate')),
+                messageId: 'date',
+                node: parent,
+            });
+        }
+
+        function checkNamespaceReference(identifier: Rule.Node): void {
+            const parent = identifier.parent!;
+            if (
+                parent.type !== 'MemberExpression'
+                || parent.object !== identifier
+                || parent.computed
+                || parent.optional
+                || parent.property.type !== 'Identifier'
+            ) return;
+
+            const call = parent.parent;
+            if (call.type === 'CallExpression' && call.callee === parent) dateFnsCalls.set(call, getDateFnsName('date-fns', parent.property.name)!);
+        }
+
+        return {
+            'ImportDeclaration': (node) => {
+                const source = node.source.value;
+                if (isTypeImport(node) || typeof source !== 'string') return;
+                for (const specifier of node.specifiers) {
+                    if (isTypeImport(specifier)) continue;
+                    let name: string | undefined;
+                    if (specifier.type !== 'ImportNamespaceSpecifier') {
+                        const { imported } = specifier as { imported?: { name?: string; value?: unknown } };
+                        name = getDateFnsName(source, imported ? imported.name ?? String(imported.value) : 'default');
+                        if (!name) continue;
+                    } else if (source !== 'date-fns') continue;
+
+                    for (const { references } of sourceCode.getDeclaredVariables(specifier)) {
+                        for (const reference of references) {
+                            const identifier = reference.identifier as Rule.Node;
+                            const parent = identifier.parent!;
+                            if (!name) checkNamespaceReference(identifier);
+                            else if (parent.type === 'CallExpression' && parent.callee === identifier) dateFnsCalls.set(parent, name);
+                        }
+                    }
+                }
+            },
+            'Program:exit': () => {
+                // Every plan exists before reporting, so calls chained into an outer rewrite are known.
+                for (const node of dateFnsCalls.keys()) getPlan(node);
+                for (const [node, name] of dateFnsCalls) reportDateFnsCall(node, name);
+                const { globalScope } = sourceCode.scopeManager;
+                const references = globalScope!.set.get('Date')?.references
+                  ?? globalScope!.through.filter((reference) => reference.identifier.name === 'Date');
+
+                for (const reference of references) {
+                    // typescript-eslint also resolves `: Date` annotations here; only value references create dates.
+                    if ((reference as { isValueReference?: boolean }).isValueReference === false) continue;
+                    checkNativeDateReference(reference.identifier as Rule.Node);
+                }
+            },
+        };
+    },
+    meta: {
+        docs: { description: 'Prefer `EnhancedDate` from `@kikiutils/shared` over native `Date` creation and the date-fns functions it wraps.' },
+        fixable: 'code',
+        messages: {
+            date: 'Use `EnhancedDate` instead of `Date`: it is a drop-in subclass with chainable date-fns methods. Disable this line only where a plain `Date` is required.',
+            dateCall: '`Date()` returns a string; use `new EnhancedDate().toString()` instead.',
+            dateFns: 'Use `{{ replacement }}` instead of date-fns `{{ name }}()` to keep date handling on `EnhancedDate`.',
+        },
+        schema: [],
+        type: 'suggestion',
+    },
+};
