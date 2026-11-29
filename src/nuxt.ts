@@ -8,6 +8,7 @@ import {
     GLOB_VUE,
 } from '@antfu/eslint-config';
 import type { PackageJson } from 'type-fest';
+import ts from 'typescript';
 
 import { kikiutilsPlugin } from './_internals/rules';
 
@@ -44,7 +45,7 @@ const nuxtServerHelpers = [
     'useSession',
 ];
 
-export function createNuxtConfigs(): TypedFlatConfigItem[] {
+export function createNuxtConfigs({ ssr = !isSsrDisabled() }: { ssr?: boolean } = {}): TypedFlatConfigItem[] {
     const nuxtRestrictedSyntax = [
         {
             message: 'Do not redirect with a top-level `await navigateTo()` in setup: under KeepAlive it interrupts a pending Suspense and leaves the page stuck. Use `definePageMeta({ redirect })` or a route middleware.',
@@ -59,6 +60,32 @@ export function createNuxtConfigs(): TypedFlatConfigItem[] {
             ]
             : [],
     ];
+
+    const ssrConfigs: TypedFlatConfigItem[] = ssr
+        ? [
+            {
+                name: 'kikiutils/nuxt/app',
+                files: ['**/app/**/*.?([cm])[jt]s'],
+                ignores: [
+                    ...GLOB_TESTS,
+                    // Nuxt registers `.client` plugins only in the browser; other `.client` modules still load wherever they are imported.
+                    '**/plugins/**/*.client.?([cm])[jt]s',
+                ],
+                rules: {
+                    'kikiutils/no-restricted-nuxt-app-syntax': [
+                        'error',
+                        {
+                            message: 'Module-level state in `app/` is shared by every SSR request and leaks between users. Use `useState()` for state the server writes or the client reuses after hydration, or create it inside a composable.',
+                            selector: [
+                                'CallExpression.init',
+                                ':matches(TSAsExpression, TSSatisfiesExpression) > CallExpression.expression',
+                            ].map((target) => `:matches(Program, Program > ExportNamedDeclaration) > VariableDeclaration > VariableDeclarator > ${target}[callee.name=/^(computed|reactive|ref|shallowReactive|shallowRef)$/]`).join(', '),
+                        },
+                    ],
+                },
+            },
+        ]
+        : [];
 
     return [
         {
@@ -93,6 +120,7 @@ export function createNuxtConfigs(): TypedFlatConfigItem[] {
                 ],
             },
         },
+        ...ssrConfigs,
         {
             name: 'kikiutils/nuxt/pages',
             files: ['**/pages/**/*.{ts,vue}'],
@@ -149,4 +177,34 @@ function hasSeoUtils(): boolean {
         // Without a readable package.json, skip the rules that depend on the SEO modules.
         return false;
     }
+}
+
+// Loading the Nuxt config would run its imports, so only a literal `ssr: false` on the exported config object counts.
+function isSsrDisabled(): boolean {
+    for (const extension of [
+        'js',
+        'mjs',
+        'mts',
+        'ts',
+    ]) {
+        const path = join(process.cwd(), `nuxt.config.${extension}`);
+        let text: string;
+        try {
+            text = readFileSync(path, 'utf8');
+        } catch {
+            continue;
+        }
+
+        const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest);
+        const exported = source.statements.find((statement) => ts.isExportAssignment(statement))?.expression;
+        const config = exported && ts.isCallExpression(exported) ? exported.arguments[0] : exported;
+        return !!config
+          && ts.isObjectLiteralExpression(config)
+          && config.properties.some((property) => ts.isPropertyAssignment(property)
+            && ts.isIdentifier(property.name)
+            && property.name.text === 'ssr'
+            && property.initializer.kind === ts.SyntaxKind.FalseKeyword);
+    }
+
+    return false;
 }

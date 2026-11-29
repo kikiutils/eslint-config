@@ -30,7 +30,7 @@ describe('nuxt configs', () => {
                 },
                 createBaseConfigs(),
                 createVueConfig(),
-                ...createNuxtConfigs(),
+                ...createNuxtConfigs({ ssr: true }),
             ),
             (id) => id === 'kikiutils/no-composable-in-head-getter'
               || id.startsWith('kikiutils/no-restricted-')
@@ -171,6 +171,73 @@ describe('nuxt configs', () => {
         expect(verifyRuleIds('export default 1;\n', configs, filename)).toEqual(expected);
     });
 
+    it.for([
+        [
+            'app/composables/toast.ts',
+            'const items = shallowRef([]);',
+            ['kikiutils/no-restricted-nuxt-app-syntax'],
+        ],
+        [
+            'layers/auth/app/utils/session.ts',
+            'export const session = reactive({});',
+            ['kikiutils/no-restricted-nuxt-app-syntax'],
+        ],
+        [
+            'app/composables/toast.ts',
+            'const items = ref([]) as Ref<string[]>;',
+            ['kikiutils/no-restricted-nuxt-app-syntax'],
+        ],
+        [
+            'app/composables/toast.ts',
+            'export function useToast() { const items = shallowRef([]); return items; }',
+            [],
+        ],
+        [
+            'app/composables/toast.ts',
+            'export const toastDefaults = Object.freeze({ duration: 3000 });',
+            [],
+        ],
+        [
+            'app/plugins/toast.ts',
+            'if (import.meta.client) { const items = ref([]); watch(items, render); }',
+            [],
+        ],
+        [
+            'app/plugins/toast.client.ts',
+            'const items = ref([]);',
+            [],
+        ],
+        [
+            'app/utils/session.client.ts',
+            'export const session = ref({});',
+            ['kikiutils/no-restricted-nuxt-app-syntax'],
+        ],
+        [
+            'app/components/toast.vue',
+            '<script setup lang="ts">\nconst items = ref([]);\n</script>\n',
+            [],
+        ],
+        [
+            'app/composables/toast.test.ts',
+            'const items = ref([]);',
+            [],
+        ],
+        [
+            'server/utils/cache.ts',
+            'const items = ref([]);',
+            [],
+        ],
+    ] as const)('should forbid module-level state in SSR app modules: %s', (
+        [
+            filename,
+            code,
+            expected,
+        ],
+        { expect },
+    ) => {
+        expect(verifyRuleIds(code, configs, filename)).toEqual(expected);
+    });
+
     it('should keep both the server and test import restrictions in server test files', ({ expect }) => {
         const input = 'import { getQuery } from \'h3\';\nimport { expect } from \'vitest\';\nexpect(getQuery);\n';
         expect(verifyRuleIds(input, configs, 'server/utils/items.test.ts')).toEqual([
@@ -180,13 +247,13 @@ describe('nuxt configs', () => {
     });
 });
 
-describe('nuxt configs with the SEO modules', () => {
+describe('nuxt configs read from the project root', () => {
     let configs: TypedFlatConfigItem[];
 
-    function createConfigsIn(fixture: string) {
+    function createConfigsIn(fixture: string, ruleId = 'kikiutils/no-restricted-nuxt-syntax', options?: Parameters<typeof createNuxtConfigs>[0]) {
         const cwd = vi.spyOn(process, 'cwd').mockReturnValue(fileURLToPath(new URL(`../fixtures/${fixture}`, import.meta.url)));
         try {
-            return filterRules(createNuxtConfigs(), (id) => id === 'kikiutils/no-restricted-nuxt-syntax');
+            return filterRules(createNuxtConfigs(options), (id) => id === ruleId);
         } finally {
             cwd.mockRestore();
         }
@@ -206,6 +273,39 @@ describe('nuxt configs with the SEO modules', () => {
     it('should allow the title, description, and image', ({ expect }) => {
         const input = 'useSeoMeta({ description: \'Description\', ogImage: \'/og.png\', title: \'Title\' });';
         expect(verifyRuleIds(input, configs, 'fixture.js')).toEqual([]);
+    });
+
+    it.for([
+        [
+            'nuxt-seo',
+            undefined,
+            ['kikiutils/no-restricted-nuxt-app-syntax'],
+        ],
+        [
+            'nuxt-hybrid',
+            undefined,
+            ['kikiutils/no-restricted-nuxt-app-syntax'],
+        ],
+        [
+            'nuxt-spa',
+            undefined,
+            [],
+        ],
+        [
+            'nuxt-spa',
+            true,
+            ['kikiutils/no-restricted-nuxt-app-syntax'],
+        ],
+    ] as const)('should forbid module-level app state only with SSR: %s with ssr %s', (
+        [
+            fixture,
+            ssr,
+            expected,
+        ],
+        { expect },
+    ) => {
+        const configs = createConfigsIn(fixture, 'kikiutils/no-restricted-nuxt-app-syntax', { ssr });
+        expect(verifyRuleIds('export const count = ref(0);', configs, 'app/states/count.ts')).toEqual(expected);
     });
 
     it('should skip the SEO restrictions without a readable package.json', ({ expect }) => {
