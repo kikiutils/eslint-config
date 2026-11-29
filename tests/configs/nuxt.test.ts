@@ -246,12 +246,8 @@ describe('nuxt configs read from the project root', () => {
     let configs: TypedFlatConfigItem[];
 
     function createConfigsIn(fixture: string, ruleId = 'kikiutils/no-restricted-nuxt-syntax', options?: Parameters<typeof createNuxtConfigs>[0]) {
-        const cwd = vi.spyOn(process, 'cwd').mockReturnValue(fileURLToPath(new URL(`../fixtures/${fixture}`, import.meta.url)));
-        try {
-            return filterRules(createNuxtConfigs(options), (id) => id === ruleId);
-        } finally {
-            cwd.mockRestore();
-        }
+        vi.spyOn(process, 'cwd').mockReturnValue(fileURLToPath(new URL(`../fixtures/${fixture}`, import.meta.url)));
+        return filterRules(createNuxtConfigs(options), (id) => id === ruleId);
     }
 
     beforeAll(() => {
