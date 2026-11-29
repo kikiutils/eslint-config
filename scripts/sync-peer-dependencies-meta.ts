@@ -12,6 +12,7 @@ const requiredPeerDependencies: string[] = [
     '@antfu/eslint-config',
     'ts-extras',
     'type-fest',
+    'typescript',
 ];
 
 const packageJson = JSON.parse(await readFile('./package.json', 'utf-8')) as PackageJson;
