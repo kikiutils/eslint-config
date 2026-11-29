@@ -109,7 +109,7 @@ describe.concurrent('base eslint config factory', () => {
         });
     });
 
-    describe('test sleeps', () => {
+    describe('restricted test syntax', () => {
         let configs: TypedFlatConfigItem[];
 
         beforeAll(async () => {
@@ -156,11 +156,21 @@ describe.concurrent('base eslint config factory', () => {
                 [],
             ],
             [
+                'fixture.test.ts',
+                'const onChange = vi.fn();',
+                ['kikiutils/no-restricted-test-syntax'],
+            ],
+            [
+                'fixture.test.ts',
+                'const onChange = vi.fn<(value: string) => void>();\nconst load = vi.fn(async (id: string) => id);',
+                [],
+            ],
+            [
                 'fixture.ts',
                 'await new Promise((resolve) => setTimeout(resolve, 100));',
                 [],
             ],
-        ] as const)('should forbid fixed waits only in test files: %s %s', (
+        ] as const)('should forbid fixed waits and untyped mocks only in test files: %s %s', (
             [
                 filename,
                 code,

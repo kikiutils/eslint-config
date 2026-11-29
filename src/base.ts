@@ -28,7 +28,7 @@ const vscodeOrderSensitiveArrayProperties = [
     'skipFiles',
 ].join('|');
 
-const testSleepMessage = 'A fixed wait makes tests slow and flaky. Use fake timers for timer-driven code, or wait for the event or condition itself, such as with `vi.waitFor()`.';
+const testSleepMessage = 'A fixed wait makes tests slow and flaky. Use fake timers for timer-driven code, or wait for the event or condition itself, such as with `vi.waitFor()`. To assert that something has not happened yet, await one event loop turn with `setImmediate` from `node:timers/promises`.';
 
 export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFlatConfigItem[] {
     return [
@@ -122,6 +122,11 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                             'CallExpression[callee.object.name="Bun"][callee.property.name=/^sleep(Sync)?$/]',
                         ].join(', '),
                     },
+                    // An implementation types the mock; only an empty one falls back to `(...args: any[]) => any`.
+                    {
+                        message: 'An empty `vi.fn()` is typed `(...args: any[]) => any`; pass a type parameter or an implementation.',
+                        selector: 'CallExpression[callee.object.name="vi"][callee.property.name="fn"][arguments.length=0]:not([typeArguments])',
+                    },
                 ],
                 'test/consistent-each-for': [
                     'error',
@@ -146,7 +151,6 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                 ],
                 'test/prefer-to-be': 'error',
                 'test/prefer-vi-mocked': 'error',
-                'test/require-mock-type-parameters': 'error',
                 'test/require-to-throw-message': 'error',
                 'test/valid-describe-callback': 'error',
                 'test/valid-expect': 'error',

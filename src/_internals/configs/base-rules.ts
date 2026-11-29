@@ -302,7 +302,6 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             'error',
             'always',
         ],
-        'unicorn/no-array-callback-reference': 'error',
         'unicorn/no-array-fill-with-reference-type': 'error',
         'unicorn/no-await-in-promise-methods': 'error',
         'unicorn/no-single-promise-in-promise-methods': 'error',
