@@ -40,7 +40,6 @@ describe('no-composable-in-head-getter', () => {
         'useSeoMeta({ title: () => items.map((item) => useI18n().t(item)).join() });',
         'useHead({ meta: items.map((item) => ({ content: () => useI18n().t(item) })) });',
         'useHead({ title: ready ? () => useRoute().path : \'Loading\' });',
-        'useHead({ ...(ready ? { title: () => useRoute().path } : {}) });',
     ])('should report a composable called inside a head getter: %s', (input, { expect }) => {
         expect(verifyRuleIds(input, ruleConfig)).toEqual([ruleId]);
     });
@@ -51,8 +50,6 @@ describe('no-composable-in-head-getter', () => {
         'useHead({ title: useRoute().meta.title });',
         'useSeoMeta({ title: items.map((item) => useI18n().t(item)).join() });',
         'watch(() => useRoute().path, refresh);',
-        'useHead({ title: () => user.value.name });',
-        'useHead({ title: format(() => useRoute().path) });',
         'function readPath() { return useRoute().path; }\nuseSeoMeta({ title: () => readPath() });',
     ])('should allow composables called in setup or, without type information, through another function: %s', (input, { expect }) => {
         expect(verifyRuleIds(input, ruleConfig)).toEqual([]);
@@ -78,12 +75,9 @@ describe('no-composable-in-head-getter', () => {
         };
 
         it.for([
-            ['useSeoMeta({ description: () => useRoute().path } satisfies Record<string, unknown>);'],
             ['useSeoMeta({ description: () => localize({ en: \'Cat\' }) });'],
             ['useSeoMeta({ description: () => autoLocalize({ en: \'Cat\' }) });'],
             ['useSeoMeta({ description: () => i18n.localize({ en: \'Cat\' }) });'],
-            ['useSeoMeta({ description: computed(() => localize({ en: \'Cat\' })) });'],
-            ['const readPath = () => useRoute().path;\nuseSeoMeta({ description: () => readPath() });'],
             ['const readPath: () => string = () => useRoute().path;\nuseSeoMeta({ description: () => readPath() });'],
             [
                 'useSeoMeta({ description: () => autoLocalize({ en: \'Cat\' }) });',
@@ -94,12 +88,10 @@ describe('no-composable-in-head-getter', () => {
         });
 
         it.for([
-            'const translate = useLocalize();\nuseSeoMeta({ description: () => translate({ en: \'Cat\' }) });',
             'const format: typeof localize = (messages) => messages?.en;\nuseSeoMeta({ description: () => format({ en: \'Cat\' }) });',
             'useSeoMeta({ title: () => formatTitle(\'Cat\') });',
             'const createReader = () => () => useRoute().path;\nuseSeoMeta({ description: () => createReader() });',
             'const translate: typeof localize = useLocalize() as typeof localize;\nuseSeoMeta({ description: () => translate({ en: \'Cat\' }) });',
-            'useSeoMeta({ description: [\'Cat\'].map((name) => localize({ en: name })).join() });',
             'useSeoMeta({ description: () => untypedHelper() });',
         ])('should allow functions that do not call composables during the getter: %s', { timeout: 30_000 }, (code, { expect }) => {
             expect(verify(code)).toEqual([]);

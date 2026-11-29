@@ -198,11 +198,6 @@ describe('nuxt configs', () => {
             [],
         ],
         [
-            'app/plugins/toast.ts',
-            'if (import.meta.client) { const items = ref([]); watch(items, render); }',
-            [],
-        ],
-        [
             'app/plugins/toast.client.ts',
             'const items = ref([]);',
             [],

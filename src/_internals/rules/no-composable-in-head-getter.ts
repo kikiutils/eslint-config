@@ -17,7 +17,7 @@ const headComposables = new Set([
 
 const composablePattern = /^use[A-Z]/;
 
-// Returns the first composable that a body calls, skipping functions nested inside it.
+// Functions nested in the body are skipped: calling the outer function does not run them.
 function findCalledComposable(bodies: readonly ts.Node[]): string | undefined {
     let composable: string | undefined;
     const visit = (node: ts.Node): void => {
