@@ -34,30 +34,23 @@ describe('typefest configs', () => {
     it.for([
         'ts',
         'vue',
-    ])(
-        'should share typed parser services with typefest in %s',
-        { timeout: 30_000 },
-        (extension, { expect }) => {
-            const code = [
-                'const values = [\'idle\', \'ready\'] as const;',
-                'type State = (typeof values)[number];',
-            ].join('\n');
+    ])('should share typed parser services with typefest in %s', { timeout: 30_000 }, (extension, { expect }) => {
+        const code = [
+            'const values = [\'idle\', \'ready\'] as const;',
+            'type State = (typeof values)[number];',
+        ].join('\n');
 
-            const input = extension === 'vue' ? `<script lang="ts">\n${code}\n</script>\n` : code;
-            const filename = fileURLToPath(new URL(`./fixtures/type-aware/fixture.${extension}`, import.meta.url));
-            const messages = new Linter().verify(input, configs, { filename });
+        const input = extension === 'vue' ? `<script lang="ts">\n${code}\n</script>\n` : code;
+        const filename = fileURLToPath(new URL(`./fixtures/type-aware/fixture.${extension}`, import.meta.url));
+        const messages = new Linter().verify(input, configs, { filename });
 
-            expect(messages.map((message) => message.ruleId)).toEqual(['typefest/prefer-type-fest-array-values']);
-        },
-    );
+        expect(messages.map((message) => message.ruleId)).toEqual(['typefest/prefer-type-fest-array-values']);
+    });
 
     it.for([
         'fixture.js',
         'tsdown.config.ts',
-    ])(
-        'should leave syntax-only files unchanged: %s',
-        (filename, { expect }) => {
-            expect(new Linter().verify('Object.keys({ id: 1 });', configs, { filename })).toEqual([]);
-        },
-    );
+    ])('should leave syntax-only files unchanged: %s', (filename, { expect }) => {
+        expect(new Linter().verify('Object.keys({ id: 1 });', configs, { filename })).toEqual([]);
+    });
 });

@@ -13,6 +13,26 @@ type FunctionNode = Extract<
 >;
 
 type ListItem = CallNode['arguments'][number] | FunctionNode['params'][number];
+type MemberNode = Extract<CallNode['callee'], { type: 'MemberExpression' }>;
+
+function isMemberNamed(node: CallNode['callee'], name: string): node is MemberNode {
+    return node.type === 'MemberExpression'
+      && !node.computed
+      && node.property.type === 'Identifier'
+      && node.property.name === name;
+}
+
+// Matches `it`, `describe`, their `.concurrent` forms, and the call that `.for(cases)` returns.
+function isTestCall(callee: CallNode['callee']): boolean {
+    let target = callee;
+    if (target.type === 'CallExpression') {
+        if (!isMemberNamed(target.callee, 'for')) return false;
+        target = target.callee.object;
+    }
+
+    if (isMemberNamed(target, 'concurrent')) target = target.object;
+    return target.type === 'Identifier' && (target.name === 'describe' || target.name === 'it');
+}
 
 export const consistentParameterLayout: Rule.RuleModule = {
     create(context) {
@@ -197,22 +217,9 @@ export const consistentParameterLayout: Rule.RuleModule = {
             return {
                 ArrowFunctionExpression: (node) => checkParameterLayout(node, node.params),
                 CallExpression: (node) => {
-                    const { callee } = node;
-                    if (compactTestCalls) {
-                        const target = callee.type === 'MemberExpression'
-                          && !callee.computed
-                          && callee.property.type === 'Identifier'
-                          && callee.property.name === 'concurrent'
-                            ? callee.object
-                            : callee;
-
-                        if (
-                            target.type === 'Identifier'
-                            && (target.name === 'describe' || target.name === 'it')
-                        ) {
-                            checkTestCallLayout(node);
-                            return;
-                        }
+                    if (compactTestCalls && isTestCall(node.callee)) {
+                        checkTestCallLayout(node);
+                        return;
                     }
 
                     checkParameterLayout(node, node.arguments);

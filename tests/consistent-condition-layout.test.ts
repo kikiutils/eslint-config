@@ -42,15 +42,12 @@ describe('consistent-condition-layout', () => {
         'const value = (a ?? b\n    ?? c);',
         'fn({\n    key: 2,\n});',
         'function fn(\n    value,\n) {}',
-    ])(
-        'should preserve an already valid or unrelated expression: %s',
-        (input, { expect }) => {
-            const result = new Linter().verifyAndFix(input, ruleConfig);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(input);
-            expect(result.fixed).toBe(false);
-        },
-    );
+    ])('should preserve an already valid or unrelated expression: %s', (input, { expect }) => {
+        const result = new Linter().verifyAndFix(input, ruleConfig);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(input);
+        expect(result.fixed).toBe(false);
+    });
 
     it.for([
         [
@@ -117,16 +114,13 @@ describe('consistent-condition-layout', () => {
             'if (a // reason\n    && b || c) {}',
             'if (\na // reason\n    && b \n|| c\n) {}',
         ],
-    ] as const)(
-        'should insert only the missing newlines: %s',
-        ([input, output], { expect }) => {
-            const linter = new Linter();
-            const result = linter.verifyAndFix(input, ruleConfig);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(output);
-            expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
-        },
-    );
+    ] as const)('should insert only the missing newlines: %s', ([input, output], { expect }) => {
+        const linter = new Linter();
+        const result = linter.verifyAndFix(input, ruleConfig);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(output);
+        expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
+    });
 
     describe('formatter integration', () => {
         let configs: TypedFlatConfigItem[];
@@ -204,18 +198,15 @@ describe('consistent-condition-layout', () => {
                 filename: 'fixture.vue',
                 input: '<template>\n    <div v-if="(a && b\n    && c)" />\n</template>\n',
             },
-        ])(
-            'should converge with existing formatters in $filename: $input',
-            (fixture, { expect }) => {
-                const { filename, input } = fixture;
-                const linter = new Linter();
-                const options = { filename };
-                const result = linter.verifyAndFix(input, configs, options);
-                expect(result.messages).toEqual([]);
-                expect(result).toMatchObject('output' in fixture ? { output: fixture.output } : {});
-                expect(result.output).toMatch(/\(\n/);
-                expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
-            },
-        );
+        ])('should converge with existing formatters in $filename: $input', (fixture, { expect }) => {
+            const { filename, input } = fixture;
+            const linter = new Linter();
+            const options = { filename };
+            const result = linter.verifyAndFix(input, configs, options);
+            expect(result.messages).toEqual([]);
+            expect(result).toMatchObject('output' in fixture ? { output: fixture.output } : {});
+            expect(result.output).toMatch(/\(\n/);
+            expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        });
     });
 });

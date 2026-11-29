@@ -49,15 +49,12 @@ describe('consistent-parameter-layout', () => {
         'render(\n    <div>\n        text\n    </div>,\n);',
         'render(\n    <>\n        text\n    </>,\n);',
         'new A(\n    <div>\n        text\n    </div>,\n);',
-    ])(
-        'should preserve valid layouts, comments, and JSX: %s',
-        (input, { expect }) => {
-            const result = new Linter().verifyAndFix(input, ruleConfig);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(input);
-            expect(result.fixed).toBe(false);
-        },
-    );
+    ])('should preserve valid layouts, comments, and JSX: %s', (input, { expect }) => {
+        const result = new Linter().verifyAndFix(input, ruleConfig);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(input);
+        expect(result.fixed).toBe(false);
+    });
 
     it.for([
         [
@@ -152,17 +149,14 @@ describe('consistent-parameter-layout', () => {
             'describe.concurrent(\'suite\', () => {\n    work();\n});',
             'describe.concurrent(\n\'suite\', () => {\n    work();\n});',
         ],
-    ] as const)(
-        'should fix only the inconsistent parameter boundaries: %s',
-        ([input, output], { expect }) => {
-            const linter = new Linter();
-            expect(linter.verify(input, ruleConfig).map((message) => message.ruleId)).toEqual([ruleId]);
-            const result = linter.verifyAndFix(input, ruleConfig);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(output);
-            expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
-        },
-    );
+    ] as const)('should fix only the inconsistent parameter boundaries: %s', ([input, output], { expect }) => {
+        const linter = new Linter();
+        expect(linter.verify(input, ruleConfig).map((message) => message.ruleId)).toEqual([ruleId]);
+        const result = linter.verifyAndFix(input, ruleConfig);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(output);
+        expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
+    });
 
     it('should check nested calls and parameters independently', ({ expect }) => {
         const input = 'import { it } from \'vitest\'; it(\'case\', ({\n    expect\n}) => { a(1, {\n    key: 2\n}); });';
@@ -206,17 +200,14 @@ describe('consistent-parameter-layout', () => {
                 input: expanded.replace(',\n)', ',)'),
                 output: expanded,
             },
-        ])(
-            'should preserve types and complete boundaries: $input',
-            ({ input, output }, { expect }) => {
-                const linter = new Linter();
-                const options = { filename: 'fixture.ts' };
-                const result = linter.verifyAndFix(input, configs, options);
-                expect(result.messages).toEqual([]);
-                expect(result.output).toBe(output);
-                expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
-            },
-        );
+        ])('should preserve types and complete boundaries: $input', ({ input, output }, { expect }) => {
+            const linter = new Linter();
+            const options = { filename: 'fixture.ts' };
+            const result = linter.verifyAndFix(input, configs, options);
+            expect(result.messages).toEqual([]);
+            expect(result.output).toBe(output);
+            expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        });
     });
 
     describe('formatter integration', () => {
@@ -365,24 +356,21 @@ describe('consistent-parameter-layout', () => {
                 input: 'function fn(\n    value,\n) {}',
                 output: 'function fn(\n    value,\n) {}\n',
             },
-        ])(
-            'should converge to the expected layout in $filename: $input',
-            (
-                {
-                    filename,
-                    input,
-                    output,
-                },
-                { expect },
-            ) => {
-                const linter = new Linter();
-                const options = { filename };
-                const result = linter.verifyAndFix(input, configs, options);
-                expect(result.messages).toEqual([]);
-                expect(result.output).toBe(output);
-                expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        ])('should converge to the expected layout in $filename: $input', (
+            {
+                filename,
+                input,
+                output,
             },
-        );
+            { expect },
+        ) => {
+            const linter = new Linter();
+            const options = { filename };
+            const result = linter.verifyAndFix(input, configs, options);
+            expect(result.messages).toEqual([]);
+            expect(result.output).toBe(output);
+            expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        });
     });
 });
 
@@ -402,6 +390,8 @@ describe('test-call layout', () => {
         'describe.concurrent',
         'it',
         'it.concurrent',
+        'it.concurrent.for([1])',
+        'it.for([1])',
     ];
 
     it('should use the option rather than the filename to select test-call layout', ({ expect }) => {
@@ -420,31 +410,25 @@ describe('test-call layout', () => {
         expect(messages.map((message) => message.messageId)).toEqual(['newline']);
     });
 
-    it.for(testCalls)(
-        'should preserve compact %s calls with compaction enabled',
-        (callee, { expect }) => {
-            const input = `${callee}('case', () => {\n    work();\n});`;
-            const result = new Linter().verifyAndFix(input, config);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(input);
-            expect(result.fixed).toBe(false);
-        },
-    );
+    it.for(testCalls)('should preserve compact %s calls with compaction enabled', (callee, { expect }) => {
+        const input = `${callee}('case', () => {\n    work();\n});`;
+        const result = new Linter().verifyAndFix(input, config);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(input);
+        expect(result.fixed).toBe(false);
+    });
 
-    it.for(testCalls)(
-        'should compact %s calls with compaction enabled',
-        (callee, { expect }) => {
-            const input = `${callee}(\n    'case',\n    () => {\n        work();\n    }\n);`;
-            const output = `${callee}('case', () => {\n        work();\n    });`;
-            const linter = new Linter();
-            const messages = linter.verify(input, config);
-            expect(messages.map((message) => message.messageId)).toEqual(['compactTestCall']);
-            const result = linter.verifyAndFix(input, config);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(output);
-            expect(linter.verifyAndFix(result.output, config).fixed).toBe(false);
-        },
-    );
+    it.for(testCalls)('should compact %s calls with compaction enabled', (callee, { expect }) => {
+        const input = `${callee}(\n    'case',\n    () => {\n        work();\n    }\n);`;
+        const output = `${callee}('case', () => {\n        work();\n    });`;
+        const linter = new Linter();
+        const messages = linter.verify(input, config);
+        expect(messages.map((message) => message.messageId)).toEqual(['compactTestCall']);
+        const result = linter.verifyAndFix(input, config);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(output);
+        expect(linter.verifyAndFix(result.output, config).fixed).toBe(false);
+    });
 
     it.for([
         [
@@ -467,45 +451,37 @@ describe('test-call layout', () => {
             'it(\n    `first\nsecond`,\n    () => {\n    // keep body comment\n    work();\n    }\n);',
             'it(`first\nsecond`, () => {\n    // keep body comment\n    work();\n    });',
         ],
-    ] as const)(
-        'should compact only outer argument gaps: %s',
-        ([input, output], { expect }) => {
-            const linter = new Linter();
-            const result = linter.verifyAndFix(input, config);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(output);
-            expect(linter.verifyAndFix(result.output, config).fixed).toBe(false);
-        },
-    );
+    ] as const)('should compact only outer argument gaps: %s', ([input, output], { expect }) => {
+        const linter = new Linter();
+        const result = linter.verifyAndFix(input, config);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(output);
+        expect(linter.verifyAndFix(result.output, config).fixed).toBe(false);
+    });
 
     it.for([
         'it(\n    // keep name comment\n    \'case\',\n    () => { work(); }\n);',
         'it(\n    \'case\',\n    // keep callback comment\n    () => { work(); }\n);',
         'it(\n    \'case\',\n    () => { work(); } // keep closing comment\n);',
-    ])(
-        'should preserve argument boundary comments: %s',
-        (input, { expect }) => {
-            const result = new Linter().verifyAndFix(input, config);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(input);
-            expect(result.fixed).toBe(false);
-        },
-    );
+    ])('should preserve argument boundary comments: %s', (input, { expect }) => {
+        const result = new Linter().verifyAndFix(input, config);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(input);
+        expect(result.fixed).toBe(false);
+    });
 
     it.for([
         'it.only',
         'describe.skip',
         'suite.it',
         'it.concurrent.each',
+        'it.each([1])',
         'it[\'concurrent\']',
-    ])(
-        'should retain ordinary layout checks for other callees: %s',
-        (callee, { expect }) => {
-            const input = `${callee}('case', () => {\n    work();\n});`;
-            const messages = new Linter().verify(input, config);
-            expect(messages.map((message) => message.ruleId)).toEqual([ruleId]);
-        },
-    );
+    ])('should retain ordinary layout checks for other callees: %s', (callee, { expect }) => {
+        const input = `${callee}('case', () => {\n    work();\n});`;
+        const messages = new Linter().verify(input, config);
+        expect(messages.map((message) => message.ruleId)).toEqual([ruleId]);
+    });
 
     it('should still check callbacks and calls inside a compact test call', ({ expect }) => {
         const input = 'it.concurrent(\'case\', (a, {\n    b\n}) => { fn(1,\n    2); });';
@@ -555,19 +531,16 @@ describe('test-call layout', () => {
                 callee: 'it',
                 filename: 'fixture.bench.tsx',
             },
-        ])(
-            'should converge for $callee in $filename',
-            ({ callee, filename }, { expect }) => {
-                const input = `${callee}(\n    'case',\n    () => {\n        work();\n    },\n);\n`;
-                const output = `${callee}('case', () => {\n    work();\n});\n`;
-                const linter = new Linter();
-                const options = { filename };
-                const result = linter.verifyAndFix(input, configs, options);
-                expect(result.messages).toEqual([]);
-                expect(result.output).toBe(output);
-                expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
-            },
-        );
+        ])('should converge for $callee in $filename', ({ callee, filename }, { expect }) => {
+            const input = `${callee}(\n    'case',\n    () => {\n        work();\n    },\n);\n`;
+            const output = `${callee}('case', () => {\n    work();\n});\n`;
+            const linter = new Linter();
+            const options = { filename };
+            const result = linter.verifyAndFix(input, configs, options);
+            expect(result.messages).toEqual([]);
+            expect(result.output).toBe(output);
+            expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        });
 
         it('should compact nested suites and tests while formatting their bodies', ({ expect }) => {
             const input = 'describe(\n    \'suite\',\n    () => {\n'
@@ -633,51 +606,42 @@ describe('consistent-parameter-layout in Vue', () => {
         ...expressions.map((expression) => `<template>\n    <div :value="${expression}" />\n</template>\n`),
         '<template>\n    <button @click="fn(1, {\n    key: 2\n})" />\n</template>\n',
         '<template>\n    {{ fn(1, {\n    key: 2\n}) }}\n</template>\n',
-    ])(
-        'should format template expressions without circular fixes: %s',
-        (input, { expect }) => {
-            const linter = new Linter();
-            const options = { filename: 'fixture.vue' };
-            expect(linter.verify(input, ruleConfigs, options)).toContainEqual(expect.objectContaining({ ruleId }));
-            const result = linter.verifyAndFix(input, formatConfigs, options);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toMatch(/\(\n/);
-            expect(result.output).toMatch(/\n\s*\)/);
-            expect(result.output).not.toContain(', 3');
-            expect(result.output).not.toContain(', 4');
-            expect(result.output.includes('reason')).toBe(input.includes('reason'));
-            expect(linter.verifyAndFix(result.output, formatConfigs, options).fixed).toBe(false);
-        },
-    );
+    ])('should format template expressions without circular fixes: %s', (input, { expect }) => {
+        const linter = new Linter();
+        const options = { filename: 'fixture.vue' };
+        expect(linter.verify(input, ruleConfigs, options)).toContainEqual(expect.objectContaining({ ruleId }));
+        const result = linter.verifyAndFix(input, formatConfigs, options);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toMatch(/\(\n/);
+        expect(result.output).toMatch(/\n\s*\)/);
+        expect(result.output).not.toContain(', 3');
+        expect(result.output).not.toContain(', 4');
+        expect(result.output.includes('reason')).toBe(input.includes('reason'));
+        expect(linter.verifyAndFix(result.output, formatConfigs, options).fixed).toBe(false);
+    });
 
     it.for([
         '<template>\n    <div :value="fn(\n    { key: 2 },\n)" />\n</template>\n',
         '<template>\n    <div :value="fn(\n    // reason\n    value,\n)" />\n</template>\n',
-    ])(
-        'should preserve valid single-parameter boundaries and comments: %s',
-        (input, { expect }) => {
-            const result = new Linter().verifyAndFix(input, ruleConfigs, { filename: 'fixture.vue' });
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(input);
-            expect(result.fixed).toBe(false);
-        },
-    );
+    ])('should preserve valid single-parameter boundaries and comments: %s', (input, { expect }) => {
+        const result = new Linter().verifyAndFix(input, ruleConfigs, { filename: 'fixture.vue' });
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(input);
+        expect(result.fixed).toBe(false);
+    });
 
     it.for([
         'script',
         'script setup',
         'script lang="ts"',
         'script setup lang="ts"',
-    ])(
-        'should format parameters in <%s>',
-        (tag, { expect }) => {
-            const input = `<${tag}>\nfn(1, {\n    key: 2\n});\n</script>\n`;
-            const linter = new Linter();
-            const options = { filename: 'fixture.vue' };
-            const result = linter.verifyAndFix(input, formatConfigs, options);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toContain('fn(\n');
-            expect(linter.verifyAndFix(result.output, formatConfigs, options).fixed).toBe(false);
-        },
-    );
+    ])('should format parameters in <%s>', (tag, { expect }) => {
+        const input = `<${tag}>\nfn(1, {\n    key: 2\n});\n</script>\n`;
+        const linter = new Linter();
+        const options = { filename: 'fixture.vue' };
+        const result = linter.verifyAndFix(input, formatConfigs, options);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toContain('fn(\n');
+        expect(linter.verifyAndFix(result.output, formatConfigs, options).fixed).toBe(false);
+    });
 });

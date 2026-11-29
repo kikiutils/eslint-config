@@ -32,25 +32,19 @@ describe('no-composable-in-head-getter', () => {
         'useHead(() => ({ title: useRoute().meta.title }));',
         'useHead({ meta: [{ content: () => { return useRuntimeConfig().public.name; } }] });',
         'useServerSeoMeta({ description: function () { return useState(\'description\').value; } });',
-    ])(
-        'should report a composable called inside a head getter: %s',
-        (input, { expect }) => {
-            const messages = new Linter().verify(input, ruleConfig);
-            expect(messages.map((message) => message.ruleId)).toEqual([ruleId]);
-        },
-    );
+    ])('should report a composable called inside a head getter: %s', (input, { expect }) => {
+        const messages = new Linter().verify(input, ruleConfig);
+        expect(messages.map((message) => message.ruleId)).toEqual([ruleId]);
+    });
 
     it.for([
         'const { t } = useI18n(); useSeoMeta({ title: () => t(\'title\') });',
         'const route = useRoute(); useHead({ title: () => route.meta.title });',
         'useHead({ title: useRoute().meta.title });',
         'watch(() => useRoute().path, refresh);',
-    ])(
-        'should allow composables called in setup: %s',
-        (input, { expect }) => {
-            expect(new Linter().verify(input, ruleConfig)).toEqual([]);
-        },
-    );
+    ])('should allow composables called in setup: %s', (input, { expect }) => {
+        expect(new Linter().verify(input, ruleConfig)).toEqual([]);
+    });
 
     describe('nuxt config', () => {
         let configs: TypedFlatConfigItem[];
@@ -87,14 +81,11 @@ describe('no-composable-in-head-getter', () => {
                 'if (error instanceof AxiosError) handle();',
                 'no-restricted-syntax',
             ],
-        ] as const)(
-            'should report %s in a Vue setup block',
-            ([code, expected], { expect }) => {
-                const input = `<script setup lang="ts">\n${code}\n</script>\n`;
-                const messages = new Linter().verify(input, configs, { filename: 'fixture.vue' });
-                expect(messages.map((message) => message.ruleId)).toEqual([expected]);
-            },
-        );
+        ] as const)('should report %s in a Vue setup block', ([code, expected], { expect }) => {
+            const input = `<script setup lang="ts">\n${code}\n</script>\n`;
+            const messages = new Linter().verify(input, configs, { filename: 'fixture.vue' });
+            expect(messages.map((message) => message.ruleId)).toEqual([expected]);
+        });
 
         it('should allow navigateTo outside the setup top level', ({ expect }) => {
             const input = '<script setup lang="ts">\nasync function logout() {\n    await navigateTo(\'/login\');\n}\n</script>\n';
@@ -114,14 +105,11 @@ describe('no-composable-in-head-getter', () => {
                 'useHead({ htmlAttrs: { class: \'dark\' } });',
                 [],
             ],
-        ] as const)(
-            'should keep every restriction and forbid html lang in pages: %s',
-            ([code, expected], { expect }) => {
-                const input = `<script setup lang="ts">\n${code}\n</script>\n`;
-                const messages = new Linter().verify(input, configs, { filename: 'app/pages/index.vue' });
-                expect(messages.map((message) => message.ruleId)).toEqual(expected);
-            },
-        );
+        ] as const)('should keep every restriction and forbid html lang in pages: %s', ([code, expected], { expect }) => {
+            const input = `<script setup lang="ts">\n${code}\n</script>\n`;
+            const messages = new Linter().verify(input, configs, { filename: 'app/pages/index.vue' });
+            expect(messages.map((message) => message.ruleId)).toEqual(expected);
+        });
 
         it('should allow html lang outside pages', ({ expect }) => {
             const input = 'useHead({ htmlAttrs: { lang: () => locale.value } });';
@@ -158,14 +146,11 @@ describe('no-composable-in-head-getter', () => {
                 'import { defineEventHandler, getQuery } from \'nuxt/server\';',
                 [],
             ],
-        ] as const)(
-            'should require nuxt/server for the helpers it provides in server code: %s',
-            ([code, expected], { expect }) => {
-                const input = `${code}\nexport default 1;\n`;
-                const messages = new Linter().verify(input, configs, { filename: 'server/api/items.get.ts' });
-                expect(messages.map((message) => message.ruleId)).toEqual(expected);
-            },
-        );
+        ] as const)('should require nuxt/server for the helpers it provides in server code: %s', ([code, expected], { expect }) => {
+            const input = `${code}\nexport default 1;\n`;
+            const messages = new Linter().verify(input, configs, { filename: 'server/api/items.get.ts' });
+            expect(messages.map((message) => message.ruleId)).toEqual(expected);
+        });
 
         it.for([
             [
@@ -192,13 +177,10 @@ describe('no-composable-in-head-getter', () => {
                 'server/api/items.test.ts',
                 [],
             ],
-        ] as const)(
-            'should require an HTTP method suffix on Nitro route files: %s',
-            ([filename, expected], { expect }) => {
-                const messages = new Linter().verify('export default 1;\n', configs, { filename });
-                expect(messages.map((message) => message.ruleId)).toEqual(expected);
-            },
-        );
+        ] as const)('should require an HTTP method suffix on Nitro route files: %s', ([filename, expected], { expect }) => {
+            const messages = new Linter().verify('export default 1;\n', configs, { filename });
+            expect(messages.map((message) => message.ruleId)).toEqual(expected);
+        });
 
         it('should keep both the server and test import restrictions in server test files', ({ expect }) => {
             const input = 'import { getQuery } from \'h3\';\nimport { expect } from \'vitest\';\nexpect(getQuery);\n';
@@ -225,13 +207,10 @@ describe('no-composable-in-head-getter', () => {
         it.for([
             'useSeoMeta({ ogTitle: \'Title\' });',
             'useServerSeoMeta({ twitterCard: \'summary\' });',
-        ])(
-            'should report inferred meta written by hand: %s',
-            (input, { expect }) => {
-                const messages = new Linter().verify(input, configs, { filename: 'fixture.js' });
-                expect(messages.map((message) => message.ruleId)).toEqual(['kikiutils/no-restricted-nuxt-syntax']);
-            },
-        );
+        ])('should report inferred meta written by hand: %s', (input, { expect }) => {
+            const messages = new Linter().verify(input, configs, { filename: 'fixture.js' });
+            expect(messages.map((message) => message.ruleId)).toEqual(['kikiutils/no-restricted-nuxt-syntax']);
+        });
 
         it('should allow the title, description, and image', ({ expect }) => {
             const input = 'useSeoMeta({ description: \'Description\', ogImage: \'/og.png\', title: \'Title\' });';

@@ -26,15 +26,12 @@ describe('compact-iteration-layout', () => {
         'for (const key in {\n    a: 1,\n}) {}',
         'for (\n    let i = 0;\n    i < 2;\n    i++\n) {}',
         'for (\n    // keep reason\n    const v of [] // keep ending\n) {}',
-    ])(
-        'should preserve valid layouts and boundary comments: %s',
-        (input, { expect }) => {
-            const result = new Linter().verifyAndFix(input, ruleConfig);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(input);
-            expect(result.fixed).toBe(false);
-        },
-    );
+    ])('should preserve valid layouts and boundary comments: %s', (input, { expect }) => {
+        const result = new Linter().verifyAndFix(input, ruleConfig);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(input);
+        expect(result.fixed).toBe(false);
+    });
 
     it.for([
         [
@@ -73,16 +70,13 @@ describe('compact-iteration-layout', () => {
             'for (\n    const v of [] // keep ending\n) {}',
             'for (const v of [] // keep ending\n) {}',
         ],
-    ] as const)(
-        'should remove only boundary whitespace: %s',
-        ([input, output], { expect }) => {
-            const linter = new Linter();
-            const result = linter.verifyAndFix(input, ruleConfig);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(output);
-            expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
-        },
-    );
+    ] as const)('should remove only boundary whitespace: %s', ([input, output], { expect }) => {
+        const linter = new Linter();
+        const result = linter.verifyAndFix(input, ruleConfig);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(output);
+        expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
+    });
 
     describe('formatter integration', () => {
         let configs: TypedFlatConfigItem[];
@@ -122,23 +116,20 @@ describe('compact-iteration-layout', () => {
                 input: `<script setup lang="ts">\n${input}\n</script>\n`,
                 output: `<script setup lang="ts">\n${output}</script>\n`,
             },
-        ])(
-            'should converge with existing formatters in $filename: $input',
-            (
-                {
-                    filename,
-                    input,
-                    output,
-                },
-                { expect },
-            ) => {
-                const linter = new Linter();
-                const options = { filename };
-                const result = linter.verifyAndFix(input, configs, options);
-                expect(result.messages).toEqual([]);
-                expect(result.output).toBe(output);
-                expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        ])('should converge with existing formatters in $filename: $input', (
+            {
+                filename,
+                input,
+                output,
             },
-        );
+            { expect },
+        ) => {
+            const linter = new Linter();
+            const options = { filename };
+            const result = linter.verifyAndFix(input, configs, options);
+            expect(result.messages).toEqual([]);
+            expect(result.output).toBe(output);
+            expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        });
     });
 });

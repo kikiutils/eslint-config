@@ -18,23 +18,20 @@ describe.concurrent('style file config factory', () => {
             output: '$color: red;\n.example {\n    color: $color;\n}\n',
             parser: 'scss',
         },
-    ])(
-        'should use the matching prettier parser and shared options to format $parser files',
-        (
-            {
-                input,
-                output,
-                parser,
-            },
-            { expect },
-        ) => {
-            const configs = createStyleFilesConfigs();
-            const linter = new Linter();
-            const options = { filename: `fixture.${parser}` };
-            const result = linter.verifyAndFix(input, configs, options);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(output);
-            expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+    ])('should use the matching prettier parser and shared options to format $parser files', (
+        {
+            input,
+            output,
+            parser,
         },
-    );
+        { expect },
+    ) => {
+        const configs = createStyleFilesConfigs();
+        const linter = new Linter();
+        const options = { filename: `fixture.${parser}` };
+        const result = linter.verifyAndFix(input, configs, options);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(output);
+        expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+    });
 });

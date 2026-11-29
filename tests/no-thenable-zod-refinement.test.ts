@@ -45,24 +45,16 @@ describe('no-thenable-zod-refinement', () => {
         'z.objectId().check(z.refine((id: string) => exists(id)));',
         'z.objectId().check(() => undefined, (payload) => exists(payload.value));',
         'function find(id: string) { return exists(id); }\nz.objectId().refine(find);',
-    ])(
-        'should report a refinement returning a non-Promise thenable: %s',
-        { timeout: 30_000 },
-        (code, { expect }) => {
-            expect(verify(code).map((message) => message.ruleId)).toEqual([ruleId]);
-        },
-    );
+    ])('should report a refinement returning a non-Promise thenable: %s', { timeout: 30_000 }, (code, { expect }) => {
+        expect(verify(code).map((message) => message.ruleId)).toEqual([ruleId]);
+    });
 
     it.for([
         'z.objectId().refine(async (id) => !!await exists(id));',
         'z.objectId().refine((id) => exists(id).exec());',
         'z.objectId().refine((id) => id.length > 0, \'Invalid\');',
         'other.refine((id) => exists(id));',
-    ])(
-        'should allow Promise and synchronous refinements: %s',
-        { timeout: 30_000 },
-        (code, { expect }) => {
-            expect(verify(code)).toEqual([]);
-        },
-    );
+    ])('should allow Promise and synchronous refinements: %s', { timeout: 30_000 }, (code, { expect }) => {
+        expect(verify(code)).toEqual([]);
+    });
 });

@@ -210,22 +210,19 @@ describe('vscode jsonc sorting', () => {
                 ],
             },
         },
-    ])(
-        'should apply file-scoped array sorting in $filename',
-        (
-            {
-                filename,
-                input,
-                output,
-            },
-            { expect },
-        ) => {
-            const linter = new Linter();
-            const result = linter.verifyAndFix(JSON.stringify(input), configs, { filename });
-
-            expect(result.messages).toEqual([]);
-            expect(JSON.parse(result.output)).toEqual(output);
-            expect(linter.verifyAndFix(result.output, configs, { filename }).fixed).toBe(false);
+    ])('should apply file-scoped array sorting in $filename', (
+        {
+            filename,
+            input,
+            output,
         },
-    );
+        { expect },
+    ) => {
+        const linter = new Linter();
+        const result = linter.verifyAndFix(JSON.stringify(input), configs, { filename });
+
+        expect(result.messages).toEqual([]);
+        expect(JSON.parse(result.output)).toEqual(output);
+        expect(linter.verifyAndFix(result.output, configs, { filename }).fixed).toBe(false);
+    });
 });

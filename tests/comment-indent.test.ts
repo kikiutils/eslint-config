@@ -26,14 +26,11 @@ describe('comment-indent', () => {
         'switch (a) {\n    case 1:\n        run();\n        // falls through\n    case 2:\n        break;\n}',
         'const a = { // inline note\n    b: 1,\n};',
         'fn(\n    /* note */ value,\n);',
-    ])(
-        'should preserve aligned and unrelated comments: %s',
-        (input, { expect }) => {
-            const result = new Linter().verifyAndFix(input, ruleConfig);
-            expect(result.messages).toEqual([]);
-            expect(result.fixed).toBe(false);
-        },
-    );
+    ])('should preserve aligned and unrelated comments: %s', (input, { expect }) => {
+        const result = new Linter().verifyAndFix(input, ruleConfig);
+        expect(result.messages).toEqual([]);
+        expect(result.fixed).toBe(false);
+    });
 
     it.for([
         [
@@ -44,15 +41,12 @@ describe('comment-indent', () => {
             'fn([\n    // first\n    // second\n        value,\n]);',
             'fn([\n        // first\n        // second\n        value,\n]);',
         ],
-    ] as const)(
-        'should align comments after an opening bracket with the next code: %s',
-        ([input, output], { expect }) => {
-            const linter = new Linter();
-            const result = linter.verifyAndFix(input, ruleConfig);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(output);
-        },
-    );
+    ] as const)('should align comments after an opening bracket with the next code: %s', ([input, output], { expect }) => {
+        const linter = new Linter();
+        const result = linter.verifyAndFix(input, ruleConfig);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(output);
+    });
 
     describe('formatter integration', () => {
         let configs: TypedFlatConfigItem[];
@@ -107,23 +101,20 @@ describe('comment-indent', () => {
                 input: 'if (check({\n    // note\n    a: 1,\n}) && b) {}',
                 output: 'if (\n    check({\n        // note\n        a: 1,\n    })\n    && b\n) {}\n',
             },
-        ])(
-            'should keep comments with their nested code in $filename: $input',
-            (
-                {
-                    filename,
-                    input,
-                    output,
-                },
-                { expect },
-            ) => {
-                const linter = new Linter();
-                const options = { filename };
-                const result = linter.verifyAndFix(input, configs, options);
-                expect(result.messages).toEqual([]);
-                expect(result.output).toBe(output);
-                expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        ])('should keep comments with their nested code in $filename: $input', (
+            {
+                filename,
+                input,
+                output,
             },
-        );
+            { expect },
+        ) => {
+            const linter = new Linter();
+            const options = { filename };
+            const result = linter.verifyAndFix(input, configs, options);
+            expect(result.messages).toEqual([]);
+            expect(result.output).toBe(output);
+            expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        });
     });
 });

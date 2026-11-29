@@ -39,17 +39,14 @@ describe('markdown linting', () => {
             code: '.example {',
             language: 'css',
         },
-    ])(
-        'should ignore $language code blocks without reporting or fixing them',
-        ({ code, language }, { expect }) => {
-            const input = `# Example\n\n\`\`\`${language}\n${code}\n\`\`\`\n`;
-            const result = new Linter().verifyAndFix(input, configs, { filename: 'README.md' });
+    ])('should ignore $language code blocks without reporting or fixing them', ({ code, language }, { expect }) => {
+        const input = `# Example\n\n\`\`\`${language}\n${code}\n\`\`\`\n`;
+        const result = new Linter().verifyAndFix(input, configs, { filename: 'README.md' });
 
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(input);
-            expect(result.fixed).toBe(false);
-        },
-    );
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(input);
+        expect(result.fixed).toBe(false);
+    });
 
     it('should still report Markdown content problems', ({ expect }) => {
         const messages = new Linter().verify('# Example\n\n### Skipped level\n', configs, { filename: 'README.md' });

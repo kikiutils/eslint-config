@@ -79,13 +79,10 @@ describe.concurrent('base eslint config factory', () => {
                 'import { x } from \'pkg/libs/_internals/x\'; x();',
                 'no-restricted-imports',
             ],
-        ] as const)(
-            'should report %s',
-            ([input, ruleId], { expect }) => {
-                const messages = new Linter().verify(input, configs, { filename: 'fixture.ts' });
-                expect(messages.map((message) => message.ruleId)).toEqual([ruleId]);
-            },
-        );
+        ] as const)('should report %s', ([input, ruleId], { expect }) => {
+            const messages = new Linter().verify(input, configs, { filename: 'fixture.ts' });
+            expect(messages.map((message) => message.ruleId)).toEqual([ruleId]);
+        });
 
         it('should keep the private import restriction in test files', ({ expect }) => {
             const input = 'import { expect } from \'vitest\';\nimport { x } from \'pkg/_internals/x\';\nexpect(x);';
@@ -103,12 +100,9 @@ describe.concurrent('base eslint config factory', () => {
             'promise.catch(() => false);',
             'promise.catch((error) => { report(error); });',
             'import { x } from \'./_internals/x\'; x();',
-        ])(
-            'should allow %s',
-            (input, { expect }) => {
-                expect(new Linter().verify(input, configs, { filename: 'fixture.ts' })).toEqual([]);
-            },
-        );
+        ])('should allow %s', (input, { expect }) => {
+            expect(new Linter().verify(input, configs, { filename: 'fixture.ts' })).toEqual([]);
+        });
     });
 
     describe('test file scope', () => {
@@ -126,24 +120,18 @@ describe.concurrent('base eslint config factory', () => {
             'fixture.spec.ts',
             'fixture.test.mts',
             '__tests__/fixture.cts',
-        ])(
-            'should check assertions in %s',
-            (filename, { expect }) => {
-                const input = 'import { it, expect } from \'vitest\'; it(\'case\', () => { expect(); });';
-                const messages = new Linter().verify(input, configs, { filename });
-                expect(messages.map((message) => message.ruleId)).toEqual(['test/valid-expect']);
-            },
-        );
+        ])('should check assertions in %s', (filename, { expect }) => {
+            const input = 'import { it, expect } from \'vitest\'; it(\'case\', () => { expect(); });';
+            const messages = new Linter().verify(input, configs, { filename });
+            expect(messages.map((message) => message.ruleId)).toEqual(['test/valid-expect']);
+        });
 
         it.for([
             'fixture.js',
             'fixture.ts',
-        ])(
-            'should not apply assertion rules outside test files: %s',
-            (filename, { expect }) => {
-                const input = 'import { expect } from \'vitest\'; expect();';
-                expect(new Linter().verify(input, configs, { filename })).toEqual([]);
-            },
-        );
+        ])('should not apply assertion rules outside test files: %s', (filename, { expect }) => {
+            const input = 'import { expect } from \'vitest\'; expect();';
+            expect(new Linter().verify(input, configs, { filename })).toEqual([]);
+        });
     });
 });

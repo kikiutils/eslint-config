@@ -44,15 +44,12 @@ describe('statement-padding', () => {
         'const a = [\n    1,\n    2,\n];',
         'fn()\n    .first()\n    .second();',
         'switch (a) {\n    case 1:\n        fn();\n        break;\n    case 2:\n        other();\n        break;\n}',
-    ])(
-        'should preserve valid spacing and continuous structures: %s',
-        (input, { expect }) => {
-            const result = new Linter().verifyAndFix(input, ruleConfig);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(input);
-            expect(result.fixed).toBe(false);
-        },
-    );
+    ])('should preserve valid spacing and continuous structures: %s', (input, { expect }) => {
+        const result = new Linter().verifyAndFix(input, ruleConfig);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(input);
+        expect(result.fixed).toBe(false);
+    });
 
     it.for([
         [
@@ -147,16 +144,13 @@ describe('statement-padding', () => {
             'class A { static { if (a) { fn(); }\n    next(); } }',
             'class A { static { if (a) { fn(); }\n\n    next(); } }',
         ],
-    ] as const)(
-        'should insert a blank line only between sibling statements: %s',
-        ([input, output], { expect }) => {
-            const linter = new Linter();
-            const result = linter.verifyAndFix(input, ruleConfig);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(output);
-            expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
-        },
-    );
+    ] as const)('should insert a blank line only between sibling statements: %s', ([input, output], { expect }) => {
+        const linter = new Linter();
+        const result = linter.verifyAndFix(input, ruleConfig);
+        expect(result.messages).toEqual([]);
+        expect(result.output).toBe(output);
+        expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
+    });
 
     describe('formatter integration', () => {
         let configs: TypedFlatConfigItem[];
@@ -209,37 +203,31 @@ describe('statement-padding', () => {
             'fixture.js',
             'fixture.ts',
             'fixture.vue',
-        ])(
-            'should converge with existing formatters in %s',
-            (filename, { expect }) => {
-                const linter = new Linter();
-                const isVue = filename.endsWith('.vue');
-                const wrap = (code: string): string => isVue ? `<script setup lang="ts">\n${code}</script>\n` : code;
-                const result = linter.verifyAndFix(wrap(input), configs, { filename });
-                expect(result.messages).toEqual([]);
-                expect(result.output).toBe(wrap(output));
-                expect(linter.verifyAndFix(result.output, configs, { filename }).fixed).toBe(false);
-            },
-        );
+        ])('should converge with existing formatters in %s', (filename, { expect }) => {
+            const linter = new Linter();
+            const isVue = filename.endsWith('.vue');
+            const wrap = (code: string): string => isVue ? `<script setup lang="ts">\n${code}</script>\n` : code;
+            const result = linter.verifyAndFix(wrap(input), configs, { filename });
+            expect(result.messages).toEqual([]);
+            expect(result.output).toBe(wrap(output));
+            expect(linter.verifyAndFix(result.output, configs, { filename }).fixed).toBe(false);
+        });
 
         it.for([
             'fixture.js',
             'fixture.ts',
             'fixture.vue',
-        ])(
-            'should fix indentation without adding blank lines in %s',
-            (filename, { expect }) => {
-                const input = 'let x = a;\n    let xx = b;\nlet d = 444;\n';
-                const output = 'let x = a;\nlet xx = b;\nlet d = 444;\n';
-                const isVue = filename.endsWith('.vue');
-                const wrap = (code: string): string => isVue ? `<script setup lang="ts">\n${code}</script>\n` : code;
-                const linter = new Linter();
-                const options = { filename };
-                const result = linter.verifyAndFix(wrap(input), configs, options);
-                expect(result.messages).toEqual([]);
-                expect(result.output).toBe(wrap(output));
-                expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
-            },
-        );
+        ])('should fix indentation without adding blank lines in %s', (filename, { expect }) => {
+            const input = 'let x = a;\n    let xx = b;\nlet d = 444;\n';
+            const output = 'let x = a;\nlet xx = b;\nlet d = 444;\n';
+            const isVue = filename.endsWith('.vue');
+            const wrap = (code: string): string => isVue ? `<script setup lang="ts">\n${code}</script>\n` : code;
+            const linter = new Linter();
+            const options = { filename };
+            const result = linter.verifyAndFix(wrap(input), configs, options);
+            expect(result.messages).toEqual([]);
+            expect(result.output).toBe(wrap(output));
+            expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        });
     });
 });
