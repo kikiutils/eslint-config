@@ -2,6 +2,21 @@ import type { Rule } from 'eslint';
 
 type StatementNode = Extract<Rule.Node, { type: 'Program' }>['body'][number];
 
+const blockTypes = new Set([
+    'BlockStatement',
+    'ClassDeclaration',
+    'ForInStatement',
+    'ForOfStatement',
+    'ForStatement',
+    'FunctionDeclaration',
+    'IfStatement',
+    'LabeledStatement',
+    'SwitchStatement',
+    'TryStatement',
+    'WhileStatement',
+    'WithStatement',
+]);
+
 export const statementPadding: Rule.RuleModule = {
     create(context) {
         const { sourceCode } = context;
@@ -29,20 +44,7 @@ export const statementPadding: Rule.RuleModule = {
                     ? previous.declaration
                     : previous;
 
-                const hasBlockClosing = lastToken.value === '}' && blockNode && [
-                    'BlockStatement',
-                    'ClassDeclaration',
-                    'ForInStatement',
-                    'ForOfStatement',
-                    'ForStatement',
-                    'FunctionDeclaration',
-                    'IfStatement',
-                    'LabeledStatement',
-                    'SwitchStatement',
-                    'TryStatement',
-                    'WhileStatement',
-                    'WithStatement',
-                ].includes(blockNode.type);
+                const hasBlockClosing = lastToken.value === '}' && blockNode && blockTypes.has(blockNode.type);
 
                 if (!isMultiline && !hasBlockClosing) continue;
                 let previousEnd = lastToken.range[1];
