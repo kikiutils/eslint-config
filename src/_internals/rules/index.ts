@@ -26,6 +26,7 @@ export const kikiutilsPlugin = {
         'consistent-parameter-layout': consistentParameterLayout,
         'nitro-route-method-suffix': nitroRouteMethodSuffix,
         'no-composable-in-head-getter': noComposableInHeadGetter,
+        'no-restricted-nuxt-component-syntax': noRestrictedSyntax,
         'no-restricted-nuxt-page-syntax': noRestrictedSyntax,
         'no-restricted-nuxt-server-imports': noRestrictedImports,
         'no-restricted-nuxt-syntax': noRestrictedSyntax,

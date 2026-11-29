@@ -81,10 +81,32 @@ describe('no-composable-in-head-getter', () => {
                 'if (error instanceof AxiosError) handle();',
                 'no-restricted-syntax',
             ],
+            [
+                'window.addEventListener(\'scroll\', update);',
+                'kikiutils/no-restricted-nuxt-component-syntax',
+            ],
         ] as const)('should report %s in a Vue setup block', ([code, expected], { expect }) => {
             const input = `<script setup lang="ts">\n${code}\n</script>\n`;
             const messages = new Linter().verify(input, configs, { filename: 'fixture.vue' });
             expect(messages.map((message) => message.ruleId)).toEqual([expected]);
+        });
+
+        it.for([
+            [
+                'app/composables/use-scroll.ts',
+                ['kikiutils/no-restricted-nuxt-component-syntax'],
+            ],
+            [
+                'app/plugins/scroll.client.ts',
+                [],
+            ],
+            [
+                'app/composables/use-scroll.test.ts',
+                [],
+            ],
+        ] as const)('should forbid direct event listeners only in composables: %s', ([filename, expected], { expect }) => {
+            const messages = new Linter().verify('window.addEventListener(\'scroll\', update);', configs, { filename });
+            expect(messages.map((message) => message.ruleId)).toEqual(expected);
         });
 
         it('should allow navigateTo outside the setup top level', ({ expect }) => {

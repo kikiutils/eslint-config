@@ -77,6 +77,23 @@ export function createNuxtConfigs(): TypedFlatConfigItem[] {
             },
         },
         {
+            name: 'kikiutils/nuxt/components',
+            files: [
+                GLOB_VUE,
+                '**/composables/**/*.?([cm])[jt]s',
+            ],
+            ignores: GLOB_TESTS,
+            rules: {
+                'kikiutils/no-restricted-nuxt-component-syntax': [
+                    'error',
+                    {
+                        message: 'Use `useEventListener()` from VueUse; it removes the listener when the component or effect scope is disposed and re-binds when a target ref changes.',
+                        selector: 'CallExpression[callee.property.name="addEventListener"]',
+                    },
+                ],
+            },
+        },
+        {
             name: 'kikiutils/nuxt/pages',
             files: ['**/pages/**/*.{ts,vue}'],
             rules: {
