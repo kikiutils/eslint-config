@@ -1,10 +1,10 @@
-import { Linter } from 'eslint';
 import {
     describe,
     it,
 } from 'vitest';
 
-import { createStyleFilesConfigs } from '../src/style';
+import { createStyleFilesConfigs } from '../../src/style';
+import { fixTwice } from '../utils/lint';
 
 describe.concurrent('style file config factory', () => {
     it.for([
@@ -26,12 +26,10 @@ describe.concurrent('style file config factory', () => {
         },
         { expect },
     ) => {
-        const configs = createStyleFilesConfigs();
-        const linter = new Linter();
-        const options = { filename: `fixture.${parser}` };
-        const result = linter.verifyAndFix(input, configs, options);
-        expect(result.messages).toEqual([]);
-        expect(result.output).toBe(output);
-        expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        expect(fixTwice(input, createStyleFilesConfigs(), `fixture.${parser}`)).toEqual({
+            messages: [],
+            output,
+            refixed: false,
+        });
     });
 });

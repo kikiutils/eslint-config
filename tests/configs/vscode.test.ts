@@ -1,15 +1,14 @@
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
 import { antfu } from '@antfu/eslint-config';
-import { Linter } from 'eslint';
 import {
     beforeAll,
     describe,
     it,
 } from 'vitest';
 
-import { createBaseConfigs } from '../src/base';
-
-import { filterRules } from './utils';
+import { createBaseConfigs } from '../../src/base';
+import { filterRules } from '../utils/configs';
+import { fixTwice } from '../utils/lint';
 
 const args = [
     '--port',
@@ -218,11 +217,9 @@ describe('vscode jsonc sorting', () => {
         },
         { expect },
     ) => {
-        const linter = new Linter();
-        const result = linter.verifyAndFix(JSON.stringify(input), configs, { filename });
-
+        const result = fixTwice(JSON.stringify(input), configs, filename);
         expect(result.messages).toEqual([]);
         expect(JSON.parse(result.output)).toEqual(output);
-        expect(linter.verifyAndFix(result.output, configs, { filename }).fixed).toBe(false);
+        expect(result.refixed).toBe(false);
     });
 });
