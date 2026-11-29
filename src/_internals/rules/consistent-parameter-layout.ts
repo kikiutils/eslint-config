@@ -18,7 +18,6 @@ type FunctionNode = Extract<
 
 type ListItem = CallNode['arguments'][number] | FunctionNode['params'][number];
 
-// Matches `it`, `describe`, their `.concurrent` forms, and the call that `.for(cases)` returns.
 function isTestCall(callee: CallNode['callee']): boolean {
     let target = callee;
     if (target.type === 'CallExpression') {
