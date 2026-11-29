@@ -1,5 +1,17 @@
 # Changelog
 
+## v12.0.2
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.1...v12.0.2)
+
+### 🩹 Fixes
+
+- Count expectTypeOf and expect/assert helpers as test assertions ([9ba8151](https://github.com/kikiutils/eslint-config/commit/9ba8151))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.0.1
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.0...v12.0.1)
