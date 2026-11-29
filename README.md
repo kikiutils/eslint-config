@@ -1,31 +1,27 @@
-# @kikiutils/eslint-config
+# {{package}}
 
 [![npm version][npm-version-src]][npm-version-href]
 [![npm downloads][npm-downloads-src]][npm-downloads-href]
+[![Node.js][node-src]][node-href]
+[![codecov][codecov-src]][codecov-href]
 [![License][license-src]][license-href]
 
-Description
+{{One sentence: what the package provides and its main differentiator, plus any package-wide limit (e.g. "ESM only", "Node.js only").}}
 
 - [✨ Release Notes](./CHANGELOG.md)
 
-## Features
-
-## Requirements
-
-- **Node.js** `>=24.15.0`
-
 ## Installation
 
-Using [pnpm](https://pnpm.io):
-
 ```bash
-pnpm add -D @kikiutils/eslint-config
-pnpm add ts-extras type-fest
+pnpm add {{package}}
 ```
 
-You can also use `yarn`, `npm`, or `bun`.
+<!-- Drop this section if the package has no optional peer dependencies. -->
+## Optional Peer Dependencies
 
-## Usage
+| Package | Enables |
+| --- | --- |
+| `{{peer}}` | {{One line: what it adds}} |
 
 TypeScript and Vue configs enable type-aware checks using TypeScript's Project Service.
 Linted files must belong to a discoverable `tsconfig.json`; project references are supported.
@@ -44,11 +40,17 @@ Style configs format CSS and SCSS; indented Sass (`.sass`) is not supported.
 [MIT License](./LICENSE)
 
 <!-- Badges -->
-[npm-version-href]: https://npmjs.com/package/@kikiutils/eslint-config
-[npm-version-src]: https://img.shields.io/npm/v/@kikiutils/eslint-config/latest.svg?colorA=18181b&colorB=28cf8d&style=flat
+[npm-version-href]: https://npmjs.com/package/{{package}}
+[npm-version-src]: https://img.shields.io/npm/v/{{package}}/latest.svg?colorA=18181b&colorB=28cf8d&style=flat
 
-[npm-downloads-href]: https://npmjs.com/package/@kikiutils/eslint-config
-[npm-downloads-src]: https://img.shields.io/npm/dm/@kikiutils/eslint-config.svg?colorA=18181b&colorB=28cf8d&style=flat
+[npm-downloads-href]: https://npmjs.com/package/{{package}}
+[npm-downloads-src]: https://img.shields.io/npm/dm/{{package}}.svg?colorA=18181b&colorB=28cf8d&style=flat
 
-[license-href]: https://github.com/kikiutils/eslint-config/blob/main/LICENSE
-[license-src]: https://img.shields.io/github/license/kikiutils/eslint-config?colorA=18181b&colorB=28cf8d&style=flat
+[node-href]: ./package.json
+[node-src]: https://img.shields.io/node/v/{{package}}?colorA=18181b&colorB=28cf8d&style=flat
+
+[codecov-href]: https://codecov.io/gh/{{owner}}/{{repo}}
+[codecov-src]: https://codecov.io/gh/{{owner}}/{{repo}}/graph/badge.svg?token={{codecov_token}}
+
+[license-href]: https://github.com/{{owner}}/{{repo}}/blob/main/LICENSE
+[license-src]: https://img.shields.io/github/license/{{owner}}/{{repo}}?colorA=18181b&colorB=28cf8d&style=flat
