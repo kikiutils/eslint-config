@@ -28,6 +28,8 @@ const vscodeOrderSensitiveArrayProperties = [
     'skipFiles',
 ].join('|');
 
+const testSleepMessage = 'A fixed wait makes tests slow and flaky. Use fake timers for timer-driven code, or wait for the event or condition itself, such as with `vi.waitFor()`.';
+
 export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFlatConfigItem[] {
     return [
         {
@@ -99,7 +101,26 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                                 message: 'Use `expect` from the test context.',
                                 name: 'vitest',
                             },
+                            ...[
+                                'node:timers/promises',
+                                'timers/promises',
+                            ].map((name) => ({
+                                importNames: ['setTimeout'],
+                                message: testSleepMessage,
+                                name,
+                            })),
                         ],
+                    },
+                ],
+                'kikiutils/no-restricted-test-syntax': [
+                    'error',
+                    {
+                        message: testSleepMessage,
+                        selector: [
+                            'NewExpression[callee.name="Promise"] > :function > CallExpression.body[callee.name="setTimeout"]',
+                            'NewExpression[callee.name="Promise"] > :function > BlockStatement > ExpressionStatement > CallExpression[callee.name="setTimeout"]',
+                            'CallExpression[callee.object.name="Bun"][callee.property.name=/^sleep(Sync)?$/]',
+                        ].join(', '),
                     },
                 ],
                 'test/consistent-each-for': [

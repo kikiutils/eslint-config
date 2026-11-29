@@ -36,6 +36,7 @@ export const kikiutilsPlugin = {
         'no-restricted-nuxt-server-imports': noRestrictedImports,
         'no-restricted-nuxt-syntax': noRestrictedSyntax,
         'no-restricted-test-imports': noRestrictedImports,
+        'no-restricted-test-syntax': noRestrictedSyntax,
         'no-silent-catch': noSilentCatch,
         'no-thenable-zod-refinement': noThenableZodRefinement,
         'promise-function-async': promiseFunctionAsync,

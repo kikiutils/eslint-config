@@ -105,6 +105,69 @@ describe.concurrent('base eslint config factory', () => {
         });
     });
 
+    describe('test sleeps', () => {
+        let configs: TypedFlatConfigItem[];
+
+        beforeAll(async () => {
+            configs = createSyntaxConfigs(
+                await antfu({ typescript: true }, createBaseConfigs()),
+                (id) => id.startsWith('kikiutils/no-restricted-test-') || id === 'no-restricted-syntax',
+            );
+        });
+
+        it.for([
+            [
+                'fixture.test.ts',
+                'await new Promise((resolve) => setTimeout(resolve, 100));',
+                ['kikiutils/no-restricted-test-syntax'],
+            ],
+            [
+                'fixture.test.ts',
+                'await new Promise((resolve) => { setTimeout(resolve, 100); });',
+                ['kikiutils/no-restricted-test-syntax'],
+            ],
+            [
+                'fixture.test.ts',
+                'await Bun.sleep(100);',
+                ['kikiutils/no-restricted-test-syntax'],
+            ],
+            [
+                'fixture.test.ts',
+                'import { setTimeout as sleep } from \'node:timers/promises\';\nawait sleep(100);',
+                ['kikiutils/no-restricted-test-imports'],
+            ],
+            [
+                'fixture.test.ts',
+                'if (error instanceof AxiosError) handle();',
+                ['no-restricted-syntax'],
+            ],
+            [
+                'fixture.test.ts',
+                'vi.useFakeTimers();\nsetTimeout(run, 100);\nvi.advanceTimersByTime(100);',
+                [],
+            ],
+            [
+                'fixture.test.ts',
+                'await new Promise((resolve) => stream.once(\'close\', resolve));',
+                [],
+            ],
+            [
+                'fixture.ts',
+                'await new Promise((resolve) => setTimeout(resolve, 100));',
+                [],
+            ],
+        ] as const)('should forbid fixed waits only in test files: %s %s', (
+            [
+                filename,
+                code,
+                expected,
+            ],
+            { expect },
+        ) => {
+            expect(verifyRuleIds(code, configs, filename)).toEqual(expected);
+        });
+    });
+
     describe('test file scope', () => {
         let configs: TypedFlatConfigItem[];
 
