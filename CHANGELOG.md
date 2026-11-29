@@ -1,5 +1,18 @@
 # Changelog
 
+## v12.0.1
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.0...v12.0.1)
+
+### 🩹 Fixes
+
+- Type parsed JSON and exports callback without any in scripts ([eb7fc35](https://github.com/kikiutils/eslint-config/commit/eb7fc35))
+- Drop noisy array callback and mock type rules ([39f02fd](https://github.com/kikiutils/eslint-config/commit/39f02fd))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.0.0
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v11.5.0...v12.0.0)
