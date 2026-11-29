@@ -1,5 +1,17 @@
 # Changelog
 
+## v12.0.4
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.3...v12.0.4)
+
+### 🩹 Fixes
+
+- **vue:** Disable ts/no-unsafe-* rules in .vue files ([8eeba59](https://github.com/kikiutils/eslint-config/commit/8eeba59))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.0.3
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.2...v12.0.3)
