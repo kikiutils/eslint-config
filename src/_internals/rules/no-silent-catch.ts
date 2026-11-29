@@ -34,12 +34,7 @@ export const noSilentCatch: Rule.RuleModule = {
 
                 // A comment right before or inside the callback is the reason the rejection can be ignored.
                 const { sourceCode } = context;
-                if (
-                    [
-                        ...sourceCode.getCommentsBefore(callback),
-                        ...sourceCode.getCommentsInside(callback),
-                    ].length
-                ) return;
+                if (sourceCode.getCommentsBefore(callback).length || sourceCode.getCommentsInside(callback).length) return;
 
                 context.report({
                     messageId: 'silent',

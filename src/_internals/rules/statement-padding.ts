@@ -17,6 +17,12 @@ const blockTypes = new Set([
     'WithStatement',
 ]);
 
+function isImportOrReexport(node: StatementNode): boolean {
+    return node.type === 'ImportDeclaration'
+      || node.type === 'ExportAllDeclaration'
+      || (node.type === 'ExportNamedDeclaration' && !!node.source);
+}
+
 export const statementPadding: Rule.RuleModule = {
     create(context) {
         const { sourceCode } = context;
@@ -25,16 +31,7 @@ export const statementPadding: Rule.RuleModule = {
             for (let index = 1; index < statements.length; index++) {
                 const previous = statements[index - 1]!;
                 const next = statements[index]!;
-                if (
-                    [
-                        previous,
-                        next,
-                    ].some((node) =>
-                        node.type === 'ImportDeclaration'
-                        || node.type === 'ExportAllDeclaration'
-                        || (node.type === 'ExportNamedDeclaration' && node.source))
-                ) continue;
-
+                if (isImportOrReexport(previous) || isImportOrReexport(next)) continue;
                 const previousFirstToken = sourceCode.getFirstToken(previous)!;
                 const lastToken = sourceCode.getLastToken(previous)!;
                 const firstToken = sourceCode.getFirstToken(next)!;
