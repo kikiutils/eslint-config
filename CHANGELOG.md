@@ -1,5 +1,79 @@
 # Changelog
 
+## v12.0.0
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v11.5.0...v12.0.0)
+
+### 🚀 Enhancements
+
+- Enable no-explicit-any and unsafe any type-aware rules ([b468828](https://github.com/kikiutils/eslint-config/commit/b468828))
+- Remove max-len rules ([8551483](https://github.com/kikiutils/eslint-config/commit/8551483))
+- Remove order-changing perfectionist sort rules for objects, maps and sets ([78d4aa4](https://github.com/kikiutils/eslint-config/commit/78d4aa4))
+- Relax test title conventions and report mismatched JSDoc param names ([5388d93](https://github.com/kikiutils/eslint-config/commit/5388d93))
+- Enable more strict type-aware rules and allow explicit any in tests ([a491ed5](https://github.com/kikiutils/eslint-config/commit/a491ed5))
+- Enable vitest rules against silently passing tests ([a3b236f](https://github.com/kikiutils/eslint-config/commit/a3b236f))
+- Enable more core and unicorn bug-catching rules ([0b29fb7](https://github.com/kikiutils/eslint-config/commit/0b29fb7))
+- Require eslint directive descriptions and stop sorting enums ([8c56734](https://github.com/kikiutils/eslint-config/commit/8c56734))
+- Compact test calls returned by it.for and describe.for ([b92b778](https://github.com/kikiutils/eslint-config/commit/b92b778))
+- ⚠️  Share TypeScript overrides with Vue and apply antfu script rules to Vue files ([00b18d2](https://github.com/kikiutils/eslint-config/commit/00b18d2))
+- ⚠️  Require typescript as a peer dependency ([c213767](https://github.com/kikiutils/eslint-config/commit/c213767))
+- **nuxt:** Require useEventListener in components and composables ([82a6641](https://github.com/kikiutils/eslint-config/commit/82a6641))
+- **nuxt:** Forbid module-level app state under SSR and catch indirect composables in head getters ([66238e5](https://github.com/kikiutils/eslint-config/commit/66238e5))
+- Follow Vue's plain-object composable convention ([7194dab](https://github.com/kikiutils/eslint-config/commit/7194dab))
+- Forbid fixed-time sleeps in test files ([8fd7935](https://github.com/kikiutils/eslint-config/commit/8fd7935))
+- Forbid structuredClone in favor of es-toolkit cloneDeep ([db0bb6c](https://github.com/kikiutils/eslint-config/commit/db0bb6c))
+- ⚠️  Add prefer-enhanced-date rule ([9856093](https://github.com/kikiutils/eslint-config/commit/9856093))
+
+### 🔥 Performance
+
+- Hoist comparison operators into a set in consistent-condition-layout ([6c68b8e](https://github.com/kikiutils/eslint-config/commit/6c68b8e))
+- Hoist block statement types into a set in statement-padding ([8f4c9a3](https://github.com/kikiutils/eslint-config/commit/8f4c9a3))
+- Avoid per-check array allocations in statement-padding and no-silent-catch ([a492210](https://github.com/kikiutils/eslint-config/commit/a492210))
+
+### 🩹 Fixes
+
+- Treat Promise subtypes and intersections as native in no-thenable-zod-refinement ([4288180](https://github.com/kikiutils/eslint-config/commit/4288180))
+
+### 💅 Refactors
+
+- Share the composable name pattern between rules ([affdaf3](https://github.com/kikiutils/eslint-config/commit/affdaf3))
+
+### 📖 Documentation
+
+- Update README ([f926201](https://github.com/kikiutils/eslint-config/commit/f926201))
+- Update README ([74ca8af](https://github.com/kikiutils/eslint-config/commit/74ca8af))
+- Restructure README template ([225cd69](https://github.com/kikiutils/eslint-config/commit/225cd69))
+- Condense AGENTS.md maintenance principles ([ad85888](https://github.com/kikiutils/eslint-config/commit/ad85888))
+- Update readme ([c29cba5](https://github.com/kikiutils/eslint-config/commit/c29cba5))
+- Drop restating comment on isTestCall ([52c6328](https://github.com/kikiutils/eslint-config/commit/52c6328))
+- Fill in README ([ea71733](https://github.com/kikiutils/eslint-config/commit/ea71733))
+- Drop codecov token from README badge template ([09df1e6](https://github.com/kikiutils/eslint-config/commit/09df1e6))
+
+### 🏡 Chore
+
+- Upgrade deps ([0a2d997](https://github.com/kikiutils/eslint-config/commit/0a2d997))
+- Forbid devDependency imports in published files ([8a236af](https://github.com/kikiutils/eslint-config/commit/8a236af))
+- Update package description ([28e524d](https://github.com/kikiutils/eslint-config/commit/28e524d))
+
+### ✅ Tests
+
+- Move shared helpers into tests/utils ([8961235](https://github.com/kikiutils/eslint-config/commit/8961235))
+- Move config factory tests into tests/configs ([b8d1839](https://github.com/kikiutils/eslint-config/commit/b8d1839))
+- Move rule tests into tests/rules ([6c88fe6](https://github.com/kikiutils/eslint-config/commit/6c88fe6))
+- Drop redundant nuxt and head getter cases ([d17cd8a](https://github.com/kikiutils/eslint-config/commit/d17cd8a))
+- Restore spies and unstub envs and globals between tests ([f9b38cc](https://github.com/kikiutils/eslint-config/commit/f9b38cc))
+- Rely on restoreMocks for the process.cwd spy ([dbe4797](https://github.com/kikiutils/eslint-config/commit/dbe4797))
+
+#### ⚠️ Breaking Changes
+
+- ⚠️  Share TypeScript overrides with Vue and apply antfu script rules to Vue files ([00b18d2](https://github.com/kikiutils/eslint-config/commit/00b18d2))
+- ⚠️  Require typescript as a peer dependency ([c213767](https://github.com/kikiutils/eslint-config/commit/c213767))
+- ⚠️  Add prefer-enhanced-date rule ([9856093](https://github.com/kikiutils/eslint-config/commit/9856093))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v11.5.0
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v11.4.0...v11.5.0)

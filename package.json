@@ -1,7 +1,7 @@
 {
   "name": "@kikiutils/eslint-config",
   "type": "module",
-  "version": "11.5.0",
+  "version": "12.0.0",
   "description": "Opinionated ESLint flat config presets layered on @antfu/eslint-config, with type-aware TypeScript and Vue checks and custom rules, built for the author's own repositories.",
   "author": "kiki-kanri",
   "license": "MIT",
