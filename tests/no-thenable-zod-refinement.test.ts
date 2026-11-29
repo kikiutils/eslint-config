@@ -28,6 +28,9 @@ const declarations = [
     'interface Query<T> { exec: () => Promise<T>; then: <R>(onfulfilled?: (value: T) => R) => Promise<R> }',
     'declare function exists(id: string): Query<{ _id: string } | null>;',
     'declare const other: { refine: (fn: (value: string) => unknown) => void };',
+    'declare function branded(id: string): Promise<boolean> & { readonly __brand?: true };',
+    'interface ResponsePromise<T> extends Promise<T> { json: () => Promise<unknown> }',
+    'declare function request(id: string): ResponsePromise<boolean>;',
 ].join('\n');
 
 describe('no-thenable-zod-refinement', () => {
@@ -54,6 +57,8 @@ describe('no-thenable-zod-refinement', () => {
         'z.objectId().refine((id) => exists(id).exec());',
         'z.objectId().refine((id) => id.length > 0, \'Invalid\');',
         'other.refine((id) => exists(id));',
+        'z.objectId().refine((id) => branded(id));',
+        'z.objectId().refine((id) => request(id));',
     ])('should allow Promise and synchronous refinements: %s', { timeout: 30_000 }, (code, { expect }) => {
         expect(verify(code)).toEqual([]);
     });

@@ -3,6 +3,7 @@ import type {
     Node,
     Type,
     TypeChecker,
+    TypeReference,
 } from 'typescript';
 
 interface ParserServices {
@@ -16,11 +17,19 @@ const refinementMethods = new Set([
     'superRefine',
 ]);
 
-// Zod awaits a refinement only when it returns a native Promise; any other thenable counts as a truthy result.
-function isNonPromiseThenable(type: Type): boolean {
+function isNonPromiseThenable(checker: TypeChecker, type: Type): boolean {
     return (type.isUnion() ? type.types : [type]).some(
-        (part) => part.getProperty('then') && part.getSymbol()?.getName() !== 'Promise',
+        (part) => part.getProperty('then') && !isPromise(checker, part),
     );
+}
+
+// Zod awaits a refinement only when it returns a native Promise (`instanceof Promise`, so subtypes and branded
+// intersections such as `SafePromise` count); any other thenable counts as a truthy result.
+function isPromise(checker: TypeChecker, type: Type): boolean {
+    if (type.isIntersection()) return type.types.some((part) => isPromise(checker, part));
+    if (type.getSymbol()?.getName() === 'Promise') return true;
+    const target = (type as TypeReference).target ?? type;
+    return target.isClassOrInterface() && checker.getBaseTypes(target).some((base) => isPromise(checker, base));
 }
 
 export const noThenableZodRefinement: Rule.RuleModule = {
@@ -46,7 +55,7 @@ export const noThenableZodRefinement: Rule.RuleModule = {
                 for (const callback of node.arguments) {
                     const returnsThenable = getType(callback)
                         .getCallSignatures()
-                        .some((signature) => isNonPromiseThenable(checker.getReturnTypeOfSignature(signature)));
+                        .some((signature) => isNonPromiseThenable(checker, checker.getReturnTypeOfSignature(signature)));
 
                     if (!returnsThenable) continue;
                     context.report({
