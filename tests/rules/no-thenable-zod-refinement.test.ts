@@ -1,17 +1,16 @@
-import { fileURLToPath } from 'node:url';
-
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
-import { antfu } from '@antfu/eslint-config';
-import { Linter } from 'eslint';
 import {
     beforeAll,
     describe,
     it,
 } from 'vitest';
 
-import { createBaseConfigs } from '../src/base';
-
-import { filterRules } from './utils';
+import {
+    createConsumerConfigs,
+    filterRules,
+    getTypeAwareFixturePath,
+} from '../utils/configs';
+import { verifyRuleIds } from '../utils/lint';
 
 const ruleId = 'kikiutils/no-thenable-zod-refinement';
 
@@ -31,15 +30,17 @@ const declarations = [
     'declare function branded(id: string): Promise<boolean> & { readonly __brand?: true };',
     'interface ResponsePromise<T> extends Promise<T> { json: () => Promise<unknown> }',
     'declare function request(id: string): ResponsePromise<boolean>;',
+    'interface FlagPromise extends Promise<boolean> { id: string }',
+    'declare function flag(id: string): FlagPromise;',
+    'declare function cached(id: string): { then: (resolve: (value: boolean) => void) => void };',
 ].join('\n');
 
 describe('no-thenable-zod-refinement', () => {
     let configs: TypedFlatConfigItem[];
-    const filename = fileURLToPath(new URL('./fixtures/type-aware/fixture.ts', import.meta.url));
-    const verify = (code: string) => new Linter().verify(`${declarations}\n${code}\nexport {};\n`, configs, { filename });
+    const verify = (code: string) => verifyRuleIds(`${declarations}\n${code}\nexport {};\n`, configs, getTypeAwareFixturePath('ts'));
 
     beforeAll(async () => {
-        configs = filterRules(await antfu({ typescript: true }, createBaseConfigs()), (id) => id === ruleId);
+        configs = filterRules(await createConsumerConfigs(), (id) => id === ruleId);
     });
 
     it.for([
@@ -48,8 +49,10 @@ describe('no-thenable-zod-refinement', () => {
         'z.objectId().check(z.refine((id: string) => exists(id)));',
         'z.objectId().check(() => undefined, (payload) => exists(payload.value));',
         'function find(id: string) { return exists(id); }\nz.objectId().refine(find);',
+        'z.objectId().refine((id) => id ? exists(id) : true);',
+        'z.objectId().refine((id) => cached(id));',
     ])('should report a refinement returning a non-Promise thenable: %s', { timeout: 30_000 }, (code, { expect }) => {
-        expect(verify(code).map((message) => message.ruleId)).toEqual([ruleId]);
+        expect(verify(code)).toEqual([ruleId]);
     });
 
     it.for([
@@ -59,6 +62,7 @@ describe('no-thenable-zod-refinement', () => {
         'other.refine((id) => exists(id));',
         'z.objectId().refine((id) => branded(id));',
         'z.objectId().refine((id) => request(id));',
+        'z.objectId().refine((id) => flag(id));',
     ])('should allow Promise and synchronous refinements: %s', { timeout: 30_000 }, (code, { expect }) => {
         expect(verify(code)).toEqual([]);
     });

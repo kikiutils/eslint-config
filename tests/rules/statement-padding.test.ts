@@ -1,26 +1,22 @@
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
-import { antfu } from '@antfu/eslint-config';
-import { Linter } from 'eslint';
 import {
     beforeAll,
     describe,
     it,
 } from 'vitest';
 
-import { statementPadding } from '../src/_internals/rules/statement-padding';
-import { createBaseConfigs } from '../src/base';
-import { createVueConfig } from '../src/vue';
-
 import {
+    createConsumerConfigs,
+    createFormatterConfigs,
     createSyntaxConfigs,
-    filterRules,
-} from './utils';
+} from '../utils/configs';
+import {
+    createRuleConfig,
+    fixTwice,
+} from '../utils/lint';
 
 const ruleId = 'kikiutils/statement-padding';
-const ruleConfig = {
-    plugins: { kikiutils: { rules: { 'statement-padding': statementPadding } } },
-    rules: { [ruleId]: 'error' as const },
-};
+const ruleConfig = createRuleConfig('statement-padding');
 
 describe('statement-padding', () => {
     it.for([
@@ -45,10 +41,11 @@ describe('statement-padding', () => {
         'fn()\n    .first()\n    .second();',
         'switch (a) {\n    case 1:\n        fn();\n        break;\n    case 2:\n        other();\n        break;\n}',
     ])('should preserve valid spacing and continuous structures: %s', (input, { expect }) => {
-        const result = new Linter().verifyAndFix(input, ruleConfig);
-        expect(result.messages).toEqual([]);
-        expect(result.output).toBe(input);
-        expect(result.fixed).toBe(false);
+        expect(fixTwice(input, ruleConfig)).toEqual({
+            messages: [],
+            output: input,
+            refixed: false,
+        });
     });
 
     it.for([
@@ -145,89 +142,78 @@ describe('statement-padding', () => {
             'class A { static { if (a) { fn(); }\n\n    next(); } }',
         ],
     ] as const)('should insert a blank line only between sibling statements: %s', ([input, output], { expect }) => {
-        const linter = new Linter();
-        const result = linter.verifyAndFix(input, ruleConfig);
-        expect(result.messages).toEqual([]);
-        expect(result.output).toBe(output);
-        expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
+        expect(fixTwice(input, ruleConfig)).toEqual({
+            messages: [],
+            output,
+            refixed: false,
+        });
+    });
+
+    describe('typescript', () => {
+        let configs: TypedFlatConfigItem[];
+
+        beforeAll(async () => {
+            configs = createSyntaxConfigs(await createConsumerConfigs(), (id) => id === ruleId);
+        });
+
+        it.for([
+            [
+                'type A = number;\nfunction fn() {\n    work();\n}\nexport type { A };',
+                'type A = number;\nfunction fn() {\n    work();\n}\n\nexport type { A };',
+            ],
+            [
+                'declare module \'vue\' {\n    interface A {\n        a: string;\n    }\n    interface B {\n        b: string;\n    }\n}',
+                'declare module \'vue\' {\n    interface A {\n        a: string;\n    }\n\n    interface B {\n        b: string;\n    }\n}',
+            ],
+        ] as const)('should pad TypeScript statements: %s', ([input, output], { expect }) => {
+            expect(fixTwice(input, configs, 'fixture.ts')).toEqual({
+                messages: [],
+                output,
+                refixed: false,
+            });
+        });
     });
 
     describe('formatter integration', () => {
         let configs: TypedFlatConfigItem[];
 
         beforeAll(async () => {
-            configs = createSyntaxConfigs(
-                await antfu(
-                    {
-                        typescript: true,
-                        vue: true,
-                    },
-                    createBaseConfigs(),
-                    createVueConfig(),
-                ),
-                (id) => id.startsWith('style/')
-                  || id.startsWith('kikiutils/')
-                  || id === 'antfu/consistent-list-newline',
-            );
+            configs = await createFormatterConfigs((id) => id.startsWith('kikiutils/'));
         });
 
-        it('should pad before a local type export without relying on other rules', ({ expect }) => {
-            const input = 'type A = number;\nfunction fn() {\n    work();\n}\nexport type { A };';
-            const output = 'type A = number;\nfunction fn() {\n    work();\n}\n\nexport type { A };';
-            const ruleConfigs = filterRules(configs, (id) => id === ruleId);
-            const options = { filename: 'fixture.ts' };
-            const linter = new Linter();
-            const result = linter.verifyAndFix(input, ruleConfigs, options);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(output);
-            expect(linter.verifyAndFix(result.output, ruleConfigs, options).fixed).toBe(false);
-        });
-
-        it('should pad multiline declarations inside module augmentation', ({ expect }) => {
-            const input = 'declare module \'vue\' {\n    interface A {\n        a: string;\n    }\n    interface B {\n        b: string;\n    }\n}';
-            const output = input.replace('    }\n    interface B', '    }\n\n    interface B');
-            const ruleConfigs = filterRules(configs, (id) => id === ruleId);
-            const options = { filename: 'fixture.ts' };
-            const linter = new Linter();
-            const result = linter.verifyAndFix(input, ruleConfigs, options);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(output);
-        });
-
-        const input = 'function fn() {\n    if (enabled) {\n        if (ready) {\n            start();\n        }\n    }\n    const result = call(\n        first,\n        second,\n    );\n    check(result);\n}\n';
-        const output = input
-            .replace('    }\n    const', '    }\n\n    const')
-            .replace('    );\n    check', '    );\n\n    check');
+        const wrap = (filename: string, code: string) => filename.endsWith('.vue') ? `<script setup lang="ts">\n${code}</script>\n` : code;
+        const nested = 'function fn() {\n    if (enabled) {\n        if (ready) {\n            start();\n        }\n    }\n    const result = call(\n        first,\n        second,\n    );\n    check(result);\n}\n';
 
         it.for([
             'fixture.js',
             'fixture.ts',
             'fixture.vue',
-        ])('should converge with existing formatters in %s', (filename, { expect }) => {
-            const linter = new Linter();
-            const isVue = filename.endsWith('.vue');
-            const wrap = (code: string): string => isVue ? `<script setup lang="ts">\n${code}</script>\n` : code;
-            const result = linter.verifyAndFix(wrap(input), configs, { filename });
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(wrap(output));
-            expect(linter.verifyAndFix(result.output, configs, { filename }).fixed).toBe(false);
-        });
-
-        it.for([
-            'fixture.js',
-            'fixture.ts',
-            'fixture.vue',
-        ])('should fix indentation without adding blank lines in %s', (filename, { expect }) => {
-            const input = 'let x = a;\n    let xx = b;\nlet d = 444;\n';
-            const output = 'let x = a;\nlet xx = b;\nlet d = 444;\n';
-            const isVue = filename.endsWith('.vue');
-            const wrap = (code: string): string => isVue ? `<script setup lang="ts">\n${code}</script>\n` : code;
-            const linter = new Linter();
-            const options = { filename };
-            const result = linter.verifyAndFix(wrap(input), configs, options);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(wrap(output));
-            expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        ].flatMap((filename) => [
+            {
+                filename,
+                input: nested,
+                output: nested
+                    .replace('    }\n    const', '    }\n\n    const')
+                    .replace('    );\n    check', '    );\n\n    check'),
+            },
+            {
+                filename,
+                input: 'let x = a;\n    let xx = b;\nlet d = 444;\n',
+                output: 'let x = a;\nlet xx = b;\nlet d = 444;\n',
+            },
+        ]))('should converge with existing formatters in $filename: $input', (
+            {
+                filename,
+                input,
+                output,
+            },
+            { expect },
+        ) => {
+            expect(fixTwice(wrap(filename, input), configs, filename)).toEqual({
+                messages: [],
+                output: wrap(filename, output),
+                refixed: false,
+            });
         });
     });
 });

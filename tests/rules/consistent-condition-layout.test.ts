@@ -1,34 +1,30 @@
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
-import { antfu } from '@antfu/eslint-config';
-import { Linter } from 'eslint';
 import {
     beforeAll,
     describe,
     it,
 } from 'vitest';
 
-import { consistentConditionLayout } from '../src/_internals/rules/consistent-condition-layout';
-import { createBaseConfigs } from '../src/base';
-import { createVueConfig } from '../src/vue';
-
-import { createSyntaxConfigs } from './utils';
+import { createFormatterConfigs } from '../utils/configs';
+import {
+    createRuleConfig,
+    fixTwice,
+    verifyRuleIds,
+} from '../utils/lint';
 
 const ruleId = 'kikiutils/consistent-condition-layout';
-const ruleConfig = {
-    plugins: { kikiutils: { rules: { 'consistent-condition-layout': consistentConditionLayout } } },
-    rules: { [ruleId]: 'error' as const },
-};
+const ruleConfig = createRuleConfig('consistent-condition-layout');
 
 describe('consistent-condition-layout', () => {
     it('should complete deeply nested parentheses without conflicting fixes', ({ expect }) => {
         const input = `if (${'('.repeat(12)}a && b\n|| c${')'.repeat(12)}) {}`;
         const output = `if (\n${'(\n'.repeat(12)}a \n&& b\n|| c\n${')\n'.repeat(12)}) {}`;
-        const linter = new Linter();
-        expect(linter.verify(input, ruleConfig)).toHaveLength(1);
-        const result = linter.verifyAndFix(input, ruleConfig);
-        expect(result.messages).toEqual([]);
-        expect(result.output).toBe(output);
-        expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
+        expect(verifyRuleIds(input, ruleConfig)).toEqual([ruleId]);
+        expect(fixTwice(input, ruleConfig)).toEqual({
+            messages: [],
+            output,
+            refixed: false,
+        });
     });
 
     it.for([
@@ -40,13 +36,15 @@ describe('consistent-condition-layout', () => {
         'const value = (a +\n    b);',
         'const value = a && b\n    || c;',
         'const value = (a ?? b\n    ?? c);',
+        'const value = -(a +\n    b);',
         'fn({\n    key: 2,\n});',
         'function fn(\n    value,\n) {}',
     ])('should preserve an already valid or unrelated expression: %s', (input, { expect }) => {
-        const result = new Linter().verifyAndFix(input, ruleConfig);
-        expect(result.messages).toEqual([]);
-        expect(result.output).toBe(input);
-        expect(result.fixed).toBe(false);
+        expect(fixTwice(input, ruleConfig)).toEqual({
+            messages: [],
+            output: input,
+            refixed: false,
+        });
     });
 
     it.for([
@@ -115,36 +113,22 @@ describe('consistent-condition-layout', () => {
             'if (\na // reason\n    && b \n|| c\n) {}',
         ],
     ] as const)('should insert only the missing newlines: %s', ([input, output], { expect }) => {
-        const linter = new Linter();
-        const result = linter.verifyAndFix(input, ruleConfig);
-        expect(result.messages).toEqual([]);
-        expect(result.output).toBe(output);
-        expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
+        expect(fixTwice(input, ruleConfig)).toEqual({
+            messages: [],
+            output,
+            refixed: false,
+        });
     });
 
     describe('formatter integration', () => {
         let configs: TypedFlatConfigItem[];
 
         beforeAll(async () => {
-            configs = createSyntaxConfigs(
-                await antfu(
-                    {
-                        typescript: true,
-                        vue: true,
-                    },
-                    createBaseConfigs(),
-                    createVueConfig(),
-                ),
-                (id) => id.startsWith('style/')
-                  || id.startsWith('kikiutils/')
-                  || id === 'vue/html-indent'
-                  || id === 'antfu/consistent-list-newline',
-            );
+            configs = await createFormatterConfigs((id) => id.startsWith('kikiutils/'));
         });
 
         it('should retain mixed-operator diagnostics', ({ expect }) => {
-            const result = new Linter().verifyAndFix('if (a && b\n    || c) {}', configs, { filename: 'fixture.js' });
-            expect(result.messages.map((message) => message.ruleId)).toEqual([
+            expect(fixTwice('if (a && b\n    || c) {}', configs, 'fixture.js').messages.map((message) => message.ruleId)).toEqual([
                 'style/no-mixed-operators',
                 'style/no-mixed-operators',
             ]);
@@ -189,24 +173,31 @@ describe('consistent-condition-layout', () => {
             {
                 filename: 'fixture.tsx',
                 input: 'function Component() { if (a && b\n    && c) return <div />; }',
+                output: 'function Component() {\n    if (\n        a\n        && b\n        && c\n    ) return <div />;\n}\n',
             },
             {
                 filename: 'fixture.vue',
                 input: '<script setup lang="ts">\nif (a && b\n    && c) {}\n</script>\n',
+                output: '<script setup lang="ts">\nif (\n    a\n    && b\n    && c\n) {}\n</script>\n',
             },
             {
                 filename: 'fixture.vue',
                 input: '<template>\n    <div v-if="(a && b\n    && c)" />\n</template>\n',
+                output: '<template>\n    <div v-if="(\n        a\n        && b\n        && c\n    )" />\n</template>\n',
             },
-        ])('should converge with existing formatters in $filename: $input', (fixture, { expect }) => {
-            const { filename, input } = fixture;
-            const linter = new Linter();
-            const options = { filename };
-            const result = linter.verifyAndFix(input, configs, options);
-            expect(result.messages).toEqual([]);
-            expect(result).toMatchObject('output' in fixture ? { output: fixture.output } : {});
-            expect(result.output).toMatch(/\(\n/);
-            expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+        ])('should converge with existing formatters in $filename: $input', (
+            {
+                filename,
+                input,
+                output,
+            },
+            { expect },
+        ) => {
+            expect(fixTwice(input, configs, filename)).toEqual({
+                messages: [],
+                output,
+                refixed: false,
+            });
         });
     });
 });

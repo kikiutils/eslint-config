@@ -1,23 +1,17 @@
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
-import { antfu } from '@antfu/eslint-config';
-import { Linter } from 'eslint';
 import {
     beforeAll,
     describe,
     it,
 } from 'vitest';
 
-import { compactIterationLayout } from '../src/_internals/rules/compact-iteration-layout';
-import { createBaseConfigs } from '../src/base';
-import { createVueConfig } from '../src/vue';
+import { createFormatterConfigs } from '../utils/configs';
+import {
+    createRuleConfig,
+    fixTwice,
+} from '../utils/lint';
 
-import { createSyntaxConfigs } from './utils';
-
-const ruleId = 'kikiutils/compact-iteration-layout';
-const ruleConfig = {
-    plugins: { kikiutils: { rules: { 'compact-iteration-layout': compactIterationLayout } } },
-    rules: { [ruleId]: 'error' as const },
-};
+const ruleConfig = createRuleConfig('compact-iteration-layout');
 
 describe('compact-iteration-layout', () => {
     it.for([
@@ -27,10 +21,11 @@ describe('compact-iteration-layout', () => {
         'for (\n    let i = 0;\n    i < 2;\n    i++\n) {}',
         'for (\n    // keep reason\n    const v of [] // keep ending\n) {}',
     ])('should preserve valid layouts and boundary comments: %s', (input, { expect }) => {
-        const result = new Linter().verifyAndFix(input, ruleConfig);
-        expect(result.messages).toEqual([]);
-        expect(result.output).toBe(input);
-        expect(result.fixed).toBe(false);
+        expect(fixTwice(input, ruleConfig)).toEqual({
+            messages: [],
+            output: input,
+            refixed: false,
+        });
     });
 
     it.for([
@@ -71,30 +66,18 @@ describe('compact-iteration-layout', () => {
             'for (const v of [] // keep ending\n) {}',
         ],
     ] as const)('should remove only boundary whitespace: %s', ([input, output], { expect }) => {
-        const linter = new Linter();
-        const result = linter.verifyAndFix(input, ruleConfig);
-        expect(result.messages).toEqual([]);
-        expect(result.output).toBe(output);
-        expect(linter.verifyAndFix(result.output, ruleConfig).fixed).toBe(false);
+        expect(fixTwice(input, ruleConfig)).toEqual({
+            messages: [],
+            output,
+            refixed: false,
+        });
     });
 
     describe('formatter integration', () => {
         let configs: TypedFlatConfigItem[];
 
         beforeAll(async () => {
-            configs = createSyntaxConfigs(
-                await antfu(
-                    {
-                        typescript: true,
-                        vue: true,
-                    },
-                    createBaseConfigs(),
-                    createVueConfig(),
-                ),
-                (id) => id.startsWith('style/')
-                  || id.startsWith('kikiutils/')
-                  || id === 'antfu/consistent-list-newline',
-            );
+            configs = await createFormatterConfigs((id) => id.startsWith('kikiutils/'));
         });
 
         const input = 'for (\n    const v of [\n        1,\n        2,\n        3,\n        4,\n    ]\n) {}';
@@ -124,12 +107,11 @@ describe('compact-iteration-layout', () => {
             },
             { expect },
         ) => {
-            const linter = new Linter();
-            const options = { filename };
-            const result = linter.verifyAndFix(input, configs, options);
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(output);
-            expect(linter.verifyAndFix(result.output, configs, options).fixed).toBe(false);
+            expect(fixTwice(input, configs, filename)).toEqual({
+                messages: [],
+                output,
+                refixed: false,
+            });
         });
     });
 });
