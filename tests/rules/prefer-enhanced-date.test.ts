@@ -60,8 +60,20 @@ describe('prefer-enhanced-date', () => {
             'const a = new EnhancedDate();\nconst b = new Date();',
             'const a = new EnhancedDate();\nconst b = new EnhancedDate();',
         ],
-    ] as const)('should replace native Date creation: %s', ([input, output], { expect }) => {
-        expect(fixTwice(input, configs, 'fixture.ts')).toEqual({
+        [
+            '<script setup lang="ts">\nconst a = new Date();\n</script>\n',
+            `<script setup lang="ts">\n${enhancedDateImport}\n\nconst a = new EnhancedDate();\n</script>\n`,
+            'fixture.vue',
+        ],
+    ] as const)('should replace native Date creation: %s', (
+        [
+            input,
+            output,
+            filename = 'fixture.ts',
+        ],
+        { expect },
+    ) => {
+        expect(fixTwice(input, configs, filename)).toEqual({
             messages: [],
             output,
             refixed: false,
@@ -143,6 +155,9 @@ describe('prefer-enhanced-date', () => {
     it.for([
         'class Date {}\nconst a = new Date();',
         'const a: Date = value;\nconst b = value instanceof Date;',
+        'import * as dates from \'date-fns\';\nregisterDateAdapter(dates);',
+        'import * as dates from \'date-fns\';\nconst transforms = [dates.startOfDay];',
+        'import { addDays } from \'date-fns\';\ndeclare const args: [Date, number];\naddDays(...args);',
         'import type { FormatOptions } from \'date-fns\';\nimport { zhTW } from \'date-fns/locale\';\nimport { format } from \'date-fns/fp\';\nformat(\'yyyy\')(a);',
         'import { formatISO, fromUnixTime, isValid, startOfDay } from \'date-fns\';\nisValid(a);\nformatISO(a);\nfromUnixTime(t, { in: tz });\n[a].map(startOfDay);',
     ])('should allow code without an EnhancedDate equivalent: %s', (input, { expect }) => {
@@ -154,14 +169,6 @@ describe('prefer-enhanced-date', () => {
         const { messages, output } = fixTwice(input, configs, 'fixture.ts');
         expect(messages.map((message) => message.ruleId)).toEqual([ruleId]);
         expect(output).toBe(`import { addDays, startOfDay } from 'date-fns';\n${enhancedDateImport}\nasync function f() { return new EnhancedDate(addDays(d, await n)).startOfDay(); }`);
-    });
-
-    it('should add the import inside a Vue script', ({ expect }) => {
-        expect(fixTwice('<script setup lang="ts">\nconst a = new Date();\n</script>\n', configs, 'fixture.vue')).toEqual({
-            messages: [],
-            output: `<script setup lang="ts">\n${enhancedDateImport}\n\nconst a = new EnhancedDate();\n</script>\n`,
-            refixed: false,
-        });
     });
 
     describe('with type information', () => {
@@ -213,8 +220,11 @@ describe('prefer-enhanced-date', () => {
             ],
         ] as const)('should call methods on an existing EnhancedDate without wrapping it: %s', { timeout: 30_000 }, ([input, output], { expect }) => {
             const result = fixTwice(`${declarations}\n${input}\nexport {};\n`, typedConfigs, getTypeAwareFixturePath('ts'));
-            expect(result.messages).toEqual([]);
-            expect(result.output).toBe(`${declarations}\n${output}\nexport {};\n`);
+            expect(result).toEqual({
+                messages: [],
+                output: `${declarations}\n${output}\nexport {};\n`,
+                refixed: false,
+            });
         });
     });
 });

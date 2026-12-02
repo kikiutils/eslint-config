@@ -27,7 +27,6 @@ describe('no-reactive-destructure', () => {
     });
 
     it.for([
-        'const { a } = reactive({ a: 1 });',
         'const [first] = reactive([1]);',
         'const { a } = shallowReactive({ a: 1 });',
         'const { a } = readonly({ a: 1 });',
@@ -35,20 +34,25 @@ describe('no-reactive-destructure', () => {
         'const state = reactive({ a: 1 });\nconst { a } = state;',
         'export function useX() { return proxyRefs({ a: ref(1) }); }\nconst { a } = useX();',
         'export function useY() { const { a } = reactive({ a: 1 }); return a; }',
+        'const useForm = () => { const { name } = reactive({ name: \'\' }); return name; };',
         'const { a } = ref({ a: 1 }).value;',
         'export default { setup() { const { a } = reactive({ a: 1 }); return { a }; } };',
     ])('should report destructuring a Vue reactive proxy: %s', { timeout: 30_000 }, (code, { expect }) => {
         expect(verify(code)).toEqual([ruleId]);
     });
 
-    it('should report in a Vue SFC script', { timeout: 30_000 }, ({ expect }) => {
-        expect(verify('const { a } = reactive({ a: 1 });', 'vue')).toEqual([ruleId]);
+    it.for([
+        'ts',
+        'vue',
+    ] as const)('should report top-level destructuring in %s', { timeout: 30_000 }, (extension, { expect }) => {
+        expect(verify('const { a } = reactive({ a: 1 });', extension)).toEqual([ruleId]);
     });
 
     it.for([
         'const { a } = toRefs(reactive({ a: 1 }));',
         'function useX() { return { a: ref(1) }; }\nconst { a } = useX();',
         'const state = reactive({ a: 1 });\nfunction onSubmit() { const { a } = state; return a; }',
+        'function useForm() { const state = reactive({ a: 1 }); return () => { const { a } = state; return a; }; }',
         'const { a } = toRaw(reactive({ a: 1 }));',
         'type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };\ndeclare const value: DeepReadonly<{ a: number }>;\nconst { a } = value;',
     ])('should allow other destructuring: %s', { timeout: 30_000 }, (code, { expect }) => {

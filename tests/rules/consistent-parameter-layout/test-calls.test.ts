@@ -17,15 +17,6 @@ const ruleId = 'kikiutils/consistent-parameter-layout';
 const config = createRuleConfig('consistent-parameter-layout', { compactTestCalls: true });
 
 describe('consistent-parameter-layout with compactTestCalls', () => {
-    const testCalls = [
-        'describe',
-        'describe.concurrent',
-        'it',
-        'it.concurrent',
-        'it.concurrent.for([1])',
-        'it.for([1])',
-    ];
-
     it('should use the option rather than the filename to select test-call layout', ({ expect }) => {
         const input = 'it(\'case\', () => {\n    work();\n});';
         const disabledConfig = createRuleConfig('consistent-parameter-layout', { compactTestCalls: false });
@@ -33,16 +24,14 @@ describe('consistent-parameter-layout with compactTestCalls', () => {
         expect(messages.map((message) => message.messageId)).toEqual(['newline']);
     });
 
-    it.for(testCalls)('should preserve compact %s calls', (callee, { expect }) => {
-        const input = `${callee}('case', () => {\n    work();\n});`;
-        expect(fixTwice(input, config)).toEqual({
-            messages: [],
-            output: input,
-            refixed: false,
-        });
-    });
-
-    it.for(testCalls)('should compact %s calls', (callee, { expect }) => {
+    it.for([
+        'describe',
+        'describe.concurrent',
+        'it',
+        'it.concurrent',
+        'it.concurrent.for([1])',
+        'it.for([1])',
+    ])('should compact %s calls', (callee, { expect }) => {
         const input = `${callee}(\n    'case',\n    () => {\n        work();\n    }\n);`;
         const messages = new Linter().verify(input, config);
         expect(messages.map((message) => message.messageId)).toEqual(['compactTestCall']);

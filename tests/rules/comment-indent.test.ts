@@ -37,6 +37,10 @@ describe('comment-indent', () => {
             'fn([\n    // first\n    // second\n        value,\n]);',
             'fn([\n        // first\n        // second\n        value,\n]);',
         ],
+        [
+            'fn(\n    /* Notes:\n\n     * keep this line aligned\n     */\n        value,\n);',
+            'fn(\n        /* Notes:\n\n         * keep this line aligned\n         */\n        value,\n);',
+        ],
     ] as const)('should align comments after an opening bracket with the next code: %s', ([input, output], { expect }) => {
         expect(fixTwice(input, ruleConfig)).toEqual({
             messages: [],

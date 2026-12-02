@@ -14,7 +14,6 @@ import { verifyRuleIds } from '../utils/lint';
 
 const ruleId = 'kikiutils/promise-function-async';
 
-// A Promise intersected with data members, shaped like Nuxt's `AsyncData`.
 const declarations = [
     'type AsyncData = { data: { value: number } } & Promise<{ data: { value: number } }>;',
     'declare function useAsyncData(): AsyncData;',

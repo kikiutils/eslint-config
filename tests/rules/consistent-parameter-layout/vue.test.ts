@@ -26,35 +26,51 @@ describe('consistent-parameter-layout in Vue', () => {
         ruleConfigs = createSyntaxConfigs(await createConsumerConfigs(), (id) => id === ruleId);
     });
 
-    const expressions = [
-        'fn(1, {\n    key: 2\n}, 3, 4)',
-        'new A(1, {\n    key: 2\n})',
-        '({\n    a, b\n}, c) => fn(a, c)',
-        'fn(\n    1, {\n        key: 2\n}, 3, 4)',
-        'fn(1, /* reason */ {\n    key: 2\n}, 3)',
-        'fn(1, {\n    key: 2\n}, // reason\n3)',
-        'fn((1), ({\n    key: 2\n}), 3)',
-    ];
-
     it.for([
-        ...expressions.map((expression) => `<template>\n    <div :value="${expression}" />\n</template>\n`),
-        '<template>\n    <button @click="fn(1, {\n    key: 2\n})" />\n</template>\n',
-        '<template>\n    {{ fn(1, {\n    key: 2\n}) }}\n</template>\n',
-    ])('should format template expressions without circular fixes: %s', (input, { expect }) => {
-        expect(verifyRuleIds(input, ruleConfigs, 'fixture.vue')).toContain(ruleId);
-        const {
-            messages,
-            output,
-            refixed,
-        } = fixTwice(input, formatConfigs, 'fixture.vue');
-
-        expect(messages).toEqual([]);
-        expect(output).toMatch(/\(\n/);
-        expect(output).toMatch(/\n\s*\)/);
-        expect(output).not.toContain(', 3');
-        expect(output).not.toContain(', 4');
-        expect(output.includes('reason')).toBe(input.includes('reason'));
-        expect(refixed).toBe(false);
+        [
+            '<div :value="fn(1, {\n    key: 2\n}, 3, 4)" />',
+            '<div :value="fn(\n        1,\n        {\n            key: 2\n        },\n        3,\n        4\n    )" />',
+        ],
+        [
+            '<div :value="new A(1, {\n    key: 2\n})" />',
+            '<div :value="new A(\n        1,\n        {\n            key: 2\n        }\n    )" />',
+        ],
+        [
+            '<div :value="({\n    a, b\n}, c) => fn(a, c)" />',
+            '<div :value="(\n        {\n            a, b\n        },\n        c\n    ) => fn(a, c)" />',
+        ],
+        [
+            '<div :value="fn(\n    1, {\n        key: 2\n}, 3, 4)" />',
+            '<div :value="fn(\n        1,\n        {\n            key: 2\n        },\n        3,\n        4\n    )" />',
+        ],
+        [
+            '<div :value="fn(1, /* reason */ {\n    key: 2\n}, 3)" />',
+            '<div :value="fn(\n        1,\n        /* reason */ {\n            key: 2\n        },\n        3\n    )" />',
+        ],
+        [
+            '<div :value="fn(1, {\n    key: 2\n}, // reason\n3)" />',
+            '<div :value="fn(\n        1,\n        {\n            key: 2\n        }, // reason\n        3\n    )" />',
+        ],
+        [
+            '<div :value="fn((1), ({\n    key: 2\n}), 3)" />',
+            '<div :value="fn(\n        (1),\n        ({\n            key: 2\n        }),\n        3\n    )" />',
+        ],
+        [
+            '<button @click="fn(1, {\n    key: 2\n})" />',
+            '<button @click="fn(\n        1,\n        {\n            key: 2\n        }\n    )" />',
+        ],
+        [
+            '{{ fn(1, {\n    key: 2\n}) }}',
+            '{{ fn(\n        1,\n        {\n            key: 2\n        }\n    ) }}',
+        ],
+    ] as const)('should format template expressions without circular fixes: %s', ([body, formatted], { expect }) => {
+        const input = `<template>\n    ${body}\n</template>\n`;
+        expect(verifyRuleIds(input, ruleConfigs, 'fixture.vue')).toEqual([ruleId]);
+        expect(fixTwice(input, formatConfigs, 'fixture.vue')).toEqual({
+            messages: [],
+            output: `<template>\n    ${formatted}\n</template>\n`,
+            refixed: false,
+        });
     });
 
     it.for([

@@ -17,7 +17,6 @@ export function createRuleConfig(name: RuleName, ...options: unknown[]): Linter.
     };
 }
 
-// `refixed` is true when a second pass still changes the output, which means the fixes do not converge.
 export function fixTwice(input: string, config: Arrayable<Linter.Config>, filename?: string) {
     const linter = new Linter();
     const options = { filename };

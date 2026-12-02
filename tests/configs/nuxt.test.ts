@@ -1,3 +1,9 @@
+import {
+    mkdtempDisposableSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
@@ -43,23 +49,27 @@ describe('nuxt configs', () => {
     it.for([
         [
             'await navigateTo(\'/login\');',
-            'kikiutils/no-restricted-nuxt-syntax',
+            ['kikiutils/no-restricted-nuxt-syntax'],
         ],
         [
             'useSeoMeta({ title: () => useI18n().t(\'title\') });',
-            'kikiutils/no-composable-in-head-getter',
+            ['kikiutils/no-composable-in-head-getter'],
         ],
         [
             'if (error instanceof AxiosError) handle();',
-            'no-restricted-syntax',
+            ['no-restricted-syntax'],
         ],
         [
             'window.addEventListener(\'scroll\', update);',
-            'kikiutils/no-restricted-nuxt-component-syntax',
+            ['kikiutils/no-restricted-nuxt-component-syntax'],
         ],
-    ] as const)('should report %s in a Vue setup block', ([code, expected], { expect }) => {
+        [
+            'async function logout() { await navigateTo(\'/login\'); }',
+            [],
+        ],
+    ] as const)('should apply setup restrictions to %s', ([code, expected], { expect }) => {
         const input = `<script setup lang="ts">\n${code}\n</script>\n`;
-        expect(verifyRuleIds(input, configs, 'fixture.vue')).toEqual([expected]);
+        expect(verifyRuleIds(input, configs, 'fixture.vue')).toEqual(expected);
     });
 
     it.for([
@@ -77,11 +87,6 @@ describe('nuxt configs', () => {
         ],
     ] as const)('should forbid direct event listeners only in composables: %s', ([filename, expected], { expect }) => {
         expect(verifyRuleIds('window.addEventListener(\'scroll\', update);', configs, filename)).toEqual(expected);
-    });
-
-    it('should allow navigateTo outside the setup top level', ({ expect }) => {
-        const input = '<script setup lang="ts">\nasync function logout() {\n    await navigateTo(\'/login\');\n}\n</script>\n';
-        expect(verifyRuleIds(input, configs, 'fixture.vue')).toEqual([]);
     });
 
     it.for([
@@ -106,11 +111,6 @@ describe('nuxt configs', () => {
         const input = 'useHead({ htmlAttrs: { lang: () => locale.value } });';
         const filename = 'layers/i18n/app/plugins/locale-head.ts';
         expect(verifyRuleIds(input, configs, filename)).toEqual([]);
-    });
-
-    it('should allow handwritten Open Graph meta without the SEO modules', ({ expect }) => {
-        const input = 'useSeoMeta({ ogTitle: \'Title\', title: \'Title\' });';
-        expect(verifyRuleIds(input, configs, 'fixture.ts')).toEqual([]);
     });
 
     it.for([
@@ -243,27 +243,29 @@ describe('nuxt configs', () => {
 });
 
 describe('nuxt configs read from the project root', () => {
-    let configs: TypedFlatConfigItem[];
+    const fixtures = fileURLToPath(new URL('../fixtures', import.meta.url));
+    const seoRule = 'kikiutils/no-restricted-nuxt-syntax';
 
-    function createConfigsIn(fixture: string, ruleId = 'kikiutils/no-restricted-nuxt-syntax', options?: Parameters<typeof createNuxtConfigs>[0]) {
-        vi.spyOn(process, 'cwd').mockReturnValue(fileURLToPath(new URL(`../fixtures/${fixture}`, import.meta.url)));
+    function createConfigsIn(directory: string, ruleId: string, options?: Parameters<typeof createNuxtConfigs>[0]) {
+        vi.spyOn(process, 'cwd').mockReturnValue(directory);
         return filterRules(createNuxtConfigs(options), (id) => id === ruleId);
     }
 
-    beforeAll(() => {
-        configs = createConfigsIn('nuxt-seo');
-    });
-
     it.for([
-        'useSeoMeta({ ogTitle: \'Title\' });',
-        'useServerSeoMeta({ twitterCard: \'summary\' });',
-    ])('should report inferred meta written by hand: %s', (input, { expect }) => {
-        expect(verifyRuleIds(input, configs, 'fixture.js')).toEqual(['kikiutils/no-restricted-nuxt-syntax']);
-    });
-
-    it('should allow the title, description, and image', ({ expect }) => {
-        const input = 'useSeoMeta({ description: \'Description\', ogImage: \'/og.png\', title: \'Title\' });';
-        expect(verifyRuleIds(input, configs, 'fixture.js')).toEqual([]);
+        [
+            'useSeoMeta({ ogTitle: \'Title\' });',
+            [seoRule],
+        ],
+        [
+            'useServerSeoMeta({ twitterCard: \'summary\' });',
+            [seoRule],
+        ],
+        [
+            'useSeoMeta({ description: \'Description\', ogImage: \'/og.png\', title: \'Title\' });',
+            [],
+        ],
+    ] as const)('should report only meta inferred by the SEO module: %s', ([input, expected], { expect }) => {
+        expect(verifyRuleIds(input, createConfigsIn(join(fixtures, 'nuxt-seo'), seoRule), 'fixture.js')).toEqual(expected);
     });
 
     it.for([
@@ -295,12 +297,31 @@ describe('nuxt configs read from the project root', () => {
         ],
         { expect },
     ) => {
-        const configs = createConfigsIn(fixture, 'kikiutils/no-restricted-nuxt-app-syntax', { ssr });
+        const configs = createConfigsIn(join(fixtures, fixture), 'kikiutils/no-restricted-nuxt-app-syntax', { ssr });
         expect(verifyRuleIds('export const count = ref(0);', configs, 'app/states/count.ts')).toEqual(expected);
     });
 
-    it('should skip the SEO restrictions without a readable package.json', ({ expect }) => {
-        const input = 'useSeoMeta({ ogTitle: \'Title\' });';
-        expect(verifyRuleIds(input, createConfigsIn('type-aware'), 'fixture.js')).toEqual([]);
+    it.for([
+        [
+            undefined,
+            [],
+        ],
+        [
+            '{}',
+            [],
+        ],
+        [
+            '{"dependencies":',
+            [],
+        ],
+        [
+            '{"devDependencies":{"nuxt-seo-utils":"*"}}',
+            [seoRule],
+        ],
+    ] as const)('should select SEO restrictions from package.json: %s', ([manifest, expected], { expect }) => {
+        using directory = mkdtempDisposableSync(join(tmpdir(), 'nuxt-eslint-'));
+        if (manifest !== undefined) writeFileSync(join(directory.path, 'package.json'), manifest);
+        const configs = createConfigsIn(directory.path, seoRule);
+        expect(verifyRuleIds('useSeoMeta({ ogTitle: \'Title\', title: \'Title\' });', configs, 'fixture.js')).toEqual(expected);
     });
 });

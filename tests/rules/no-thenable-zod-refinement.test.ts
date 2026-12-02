@@ -14,7 +14,6 @@ import { verifyRuleIds } from '../utils/lint';
 
 const ruleId = 'kikiutils/no-thenable-zod-refinement';
 
-// Minimal Zod and Mongoose shapes: Zod objects carry `_zod`, and a Mongoose Query is a thenable, not a Promise.
 const declarations = [
     'interface Check<T> { _zod: { check: (value: T) => unknown } }',
     'interface Schema<T> {',
