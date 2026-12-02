@@ -1,5 +1,35 @@
 # Changelog
 
+## v12.0.5
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.4...v12.0.5)
+
+### 🔥 Performance
+
+- **rules:** Avoid repeated token scans in layout rules ([c33200a](https://github.com/kikiutils/eslint-config/commit/c33200a))
+- **rules:** Reuse date import fixes and short-circuit callback checks ([fed125e](https://github.com/kikiutils/eslint-config/commit/fed125e))
+- **config:** Avoid copying dependency maps and flattening Vue rule entries ([02d6d62](https://github.com/kikiutils/eslint-config/commit/02d6d62))
+
+### 💅 Refactors
+
+- Tidy up `scripts/generate-package-exports.ts` ([81691a0](https://github.com/kikiutils/eslint-config/commit/81691a0))
+- Simplify package export subpath handling ([3da4956](https://github.com/kikiutils/eslint-config/commit/3da4956))
+- Clarify date autofix helpers and preset documentation ([707e5da](https://github.com/kikiutils/eslint-config/commit/707e5da))
+
+### 🏡 Chore
+
+- Upgrade deps ([b80ddb1](https://github.com/kikiutils/eslint-config/commit/b80ddb1))
+- Update vitest config ([b3dbdb3](https://github.com/kikiutils/eslint-config/commit/b3dbdb3))
+- Remove eslint `--concurrency=auto` args ([ca971d9](https://github.com/kikiutils/eslint-config/commit/ca971d9))
+
+### ✅ Tests
+
+- Strengthen autofix assertions and Nuxt config coverage ([36ce49e](https://github.com/kikiutils/eslint-config/commit/36ce49e))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.0.4
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.3...v12.0.4)
