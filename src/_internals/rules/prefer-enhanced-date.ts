@@ -125,7 +125,6 @@ export const preferEnhancedDate: Rule.RuleModule = {
         // Calls are collected first so a call can chain onto the rewrite of a date-fns call in its arguments.
         const dateFnsCalls = new Map<CallNode, string>();
         const plans = new Map<CallNode, Plan | undefined>();
-        const chainedCalls = new Set<CallNode>();
 
         function isEnhancedDate(node: Rule.Node): boolean {
             if (!checker || !nodeMap) return false;
@@ -139,63 +138,38 @@ export const preferEnhancedDate: Rule.RuleModule = {
             return definitions.every((definition) => definition.type === 'ImportBinding' && isTypeImport(definition.parent));
         }
 
-        // Nuxt auto-imports and globals the parser does not know show up as unresolved references.
-        function isUnresolved(name: string): boolean {
-            return sourceCode.scopeManager.globalScope!.through.some((reference) => reference.identifier.name === name);
+        // Unresolved Nuxt auto-imports and import insertion points are shared by all scopes of this file.
+        const unresolved: Partial<Record<ProvidedName, boolean>> = {};
+        const imports: Partial<Record<ProvidedName, Rule.Fix>> = {};
+
+        function isUnresolved(name: ProvidedName): boolean {
+            return unresolved[name] ??= sourceCode.scopeManager.globalScope!.through.some((reference) => reference.identifier.name === name);
         }
 
-        // Returns undefined when the name cannot be provided, such as a type-only binding or a CommonJS file.
-        function provide(node: Rule.Node, fixer: Rule.RuleFixer, name: ProvidedName): Rule.Fix[] | undefined {
-            const variable = findVariable(sourceCode.getScope(node), name);
-            if (variable) {
-                // Configured globals have no definitions.
-                const isValue = variable.defs.every((definition) => definition.type !== 'ImportBinding' || (!isTypeImport(definition.node) && !isTypeImport(definition.parent)));
-                return isValue ? [] : undefined;
-            }
-
-            if (isUnresolved(name)) return [];
-            const { body, sourceType } = sourceCode.ast;
-            // Configs often parse CommonJS files as modules, so the extension decides as well.
-            if (sourceType !== 'module' || /\.c[jt]s$/.test(context.filename)) return;
+        function createImport(fixer: Rule.RuleFixer, name: ProvidedName): Rule.Fix {
+            const { body } = sourceCode.ast;
             const importText = `import { ${name} } from '${importSources[name]}';`;
             const lastImport = body.findLast((statement) => statement.type === 'ImportDeclaration');
             if (lastImport) {
                 // A trailing comment, such as `// eslint-disable-line`, stays on the import it belongs to.
                 const after = sourceCode.getTokenAfter(lastImport, { includeComments: true });
                 const isTrailingComment = (after?.type === 'Block' || after?.type === 'Line') && after.loc!.start.line === lastImport.loc!.end.line;
-                const end = isTrailingComment ? after.range![1] : lastImport.range![1];
-                return [
-                    fixer.insertTextAfterRange(
-                        [
-                            end,
-                            end,
-                        ],
-                        `\n${importText}`,
-                    ),
-                ];
+                return fixer.insertTextAfterRange((isTrailingComment ? after : lastImport).range!, `\n${importText}`);
             }
 
             const lastDirective = body.findLast((statement) => 'directive' in statement && !!statement.directive);
-            if (lastDirective) return [fixer.insertTextAfter(lastDirective, `\n\n${importText}`)];
+            if (lastDirective) return fixer.insertTextAfter(lastDirective, `\n\n${importText}`);
             // Comments directly above the first statement, such as JSDoc or `eslint-disable-next-line`, stay attached to it.
             const [first] = body;
-            let start = first!.range![0];
+            let range = first!.range!;
             let line = first!.loc!.start.line;
             for (const comment of sourceCode.getCommentsBefore(first!).toReversed()) {
                 if ((comment.type as string) === 'Shebang' || comment.loc!.end.line + 1 < line) break;
-                start = comment.range![0];
+                range = comment.range!;
                 line = comment.loc!.start.line;
             }
 
-            return [
-                fixer.insertTextBeforeRange(
-                    [
-                        start,
-                        start,
-                    ],
-                    `${importText}\n\n`,
-                ),
-            ];
+            return fixer.insertTextBeforeRange(range, `${importText}\n\n`);
         }
 
         // Another local, date-fns, global or auto-imported `formatDate` may take other arguments, so those files keep the wrapper.
@@ -206,14 +180,21 @@ export const preferEnhancedDate: Rule.RuleModule = {
               && (definition.parent as unknown as { source: { value: unknown } }).source.value === importSources.formatDate);
         }
 
-        function withProvided(node: Rule.Node, fixer: Rule.RuleFixer, name: ProvidedName, fix: Rule.Fix): null | Rule.Fix[] {
-            const provided = provide(node, fixer, name);
-            return provided
-                ? [
-                    fix,
-                    ...provided,
-                ]
-                : null;
+        function withProvided(node: Rule.Node, fixer: Rule.RuleFixer, name: ProvidedName, fix: Rule.Fix) {
+            const variable = findVariable(sourceCode.getScope(node), name);
+            if (variable) {
+                // Configured globals have no definitions.
+                const isValue = variable.defs.every((definition) => definition.type !== 'ImportBinding' || (!isTypeImport(definition.node) && !isTypeImport(definition.parent)));
+                return isValue ? fix : null;
+            }
+
+            if (isUnresolved(name)) return fix;
+            // Configs often parse CommonJS files as modules, so the extension decides as well.
+            if (sourceCode.ast.sourceType !== 'module' || /\.c[jt]s$/.test(context.filename)) return null;
+            return [
+                fix,
+                imports[name] ??= createImport(fixer, name),
+            ];
         }
 
         // Includes the parentheses written around an argument, which belong to its text.
@@ -239,10 +220,6 @@ export const preferEnhancedDate: Rule.RuleModule = {
             const plan = createPlan(node, dateFnsCalls.get(node)!);
             plans.set(node, plan);
             return plan;
-        }
-
-        function getRewrittenText(node: Rule.Node, edit: Edit): string {
-            return edit.text + sourceCode.text.slice(edit.range[1], node.range![1]);
         }
 
         function createPlan(node: CallNode, name: string): Plan | undefined {
@@ -280,13 +257,6 @@ export const preferEnhancedDate: Rule.RuleModule = {
             const isWrapped = !isFresh && !isExisting;
             // date-fns `isValid()` is false for anything but a Date or number, which a wrapper would parse instead.
             if (name === 'isValid' && isWrapped) return;
-            const [firstToken, lastToken] = getArgumentTokens(target, openParen);
-            const targetText = sourceCode.text.slice(firstToken.range[0], lastToken.range[1]);
-            const closeParen = sourceCode.getLastToken(node)!;
-            const separator = rest.length ? sourceCode.getTokenAfter(lastToken)! : closeParen;
-            const hasLostComments = sourceCode.commentsExistBetween(openParen, firstToken) || sourceCode.commentsExistBetween(lastToken, separator);
-            // A wrapper copies the date before an awaited argument settles, while date-fns reads it afterwards.
-            const awaitsLater = isWrapped && rest.some((argument) => sourceCode.getTokens(argument).some((token) => token.value === 'await' || token.value === 'yield'));
             // Shared's `formatDate` takes the same arguments and reads better than a wrapper.
             if (name === 'format' && isWrapped && isSharedFormatDateAvailable(node)) {
                 return {
@@ -303,18 +273,13 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 };
             }
 
-            let receiver = `new EnhancedDate(${targetText})`;
-            if (innerEdit) {
-                const [start, end] = target.range!;
-                receiver = sourceCode.text.slice(firstToken.range[0], start) + getRewrittenText(target, innerEdit) + sourceCode.text.slice(end, lastToken.range[1]);
-            } else if (isNewDate) {
-                const callee = target.callee as Rule.Node;
-                receiver = `new EnhancedDate${sourceCode.text.slice(callee.range![1], target.range![1]) || '()'}`;
-            } else if (isExisting) {
-                const isParenthesized = firstToken !== sourceCode.getFirstToken(target);
-                receiver = memberSafeTypes.has(target.type) || isParenthesized ? targetText : `(${targetText})`;
-            }
-
+            const [firstToken, lastToken] = getArgumentTokens(target, openParen);
+            const targetText = sourceCode.text.slice(firstToken.range[0], lastToken.range[1]);
+            const closeParen = sourceCode.getLastToken(node)!;
+            const separator = rest.length ? sourceCode.getTokenAfter(lastToken)! : closeParen;
+            const hasLostComments = sourceCode.commentsExistBetween(openParen, firstToken) || sourceCode.commentsExistBetween(lastToken, separator);
+            // A wrapper copies the date before an awaited argument settles, while date-fns reads it afterwards.
+            const awaitsLater = isWrapped && rest.some((argument) => sourceCode.getFirstToken(argument, (token) => token.value === 'await' || token.value === 'yield'));
             const replacement = `${isWrapped ? 'new EnhancedDate(date)' : 'date'}.${name}()`;
             const returnsDate = /^(?:add|endOf|startOf|sub)[A-Z]/.test(name);
             if (hasLostComments || awaitsLater) {
@@ -324,8 +289,19 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 };
             }
 
-            // The inner rewrite is part of this edit; its own edit would overlap, and when it shares the import insertion it could win.
-            if (innerEdit) chainedCalls.add(target as CallNode);
+            let receiver = `new EnhancedDate(${targetText})`;
+            if (innerEdit) {
+                receiver = sourceCode.text.slice(firstToken.range[0], target.range![0]) + innerEdit.text + sourceCode.text.slice(innerEdit.range[1], lastToken.range[1]);
+                // The outer fix now includes the inner edit. Reporting both would let their import insertions overlap.
+                delete inner!.edit;
+            } else if (isNewDate) {
+                const callee = target.callee as Rule.Node;
+                receiver = `new EnhancedDate${sourceCode.text.slice(callee.range![1], target.range![1]) || '()'}`;
+            } else if (isExisting) {
+                const isParenthesized = firstToken !== sourceCode.getFirstToken(target);
+                receiver = memberSafeTypes.has(target.type) || isParenthesized ? targetText : `(${targetText})`;
+            }
+
             return {
                 edit: {
                     provides: innerEdit ? innerEdit.provides : isExisting ? undefined : 'EnhancedDate',
@@ -341,9 +317,9 @@ export const preferEnhancedDate: Rule.RuleModule = {
         }
 
         function reportDateFnsCall(node: CallNode, name: string): void {
-            const plan = getPlan(node);
+            const plan = plans.get(node);
             if (!plan) return;
-            const edit = chainedCalls.has(node) ? undefined : plan.edit;
+            const { edit } = plan;
             context.report({
                 data: {
                     name,
@@ -352,7 +328,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 fix: edit
                     ? (fixer) => {
                         const fix = fixer.replaceTextRange(edit.range, edit.text);
-                        return edit.provides ? withProvided(node, fixer, edit.provides, fix) : [fix];
+                        return edit.provides ? withProvided(node, fixer, edit.provides, fix) : fix;
                     }
                     : null,
                 messageId: 'dateFns',

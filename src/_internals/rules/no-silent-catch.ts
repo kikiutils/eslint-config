@@ -16,8 +16,8 @@ function isSilent(callback: CallArgument): boolean {
     if (callback.type !== 'ArrowFunctionExpression' && callback.type !== 'FunctionExpression') return false;
     const { body } = callback;
     if (body.type !== 'BlockStatement') return isNothing(body);
-    const [statement, ...rest] = body.body;
-    return !statement || (!rest.length && statement.type === 'ReturnStatement' && isNothing(statement.argument));
+    const [statement] = body.body;
+    return !statement || (body.body.length === 1 && statement.type === 'ReturnStatement' && isNothing(statement.argument));
 }
 
 export const noSilentCatch: Rule.RuleModule = {

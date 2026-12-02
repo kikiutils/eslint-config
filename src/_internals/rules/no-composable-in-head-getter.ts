@@ -17,22 +17,13 @@ const headComposables = new Set([
 ]);
 
 // Functions nested in the body are skipped: calling the outer function does not run them.
-function findCalledComposable(bodies: readonly ts.Node[]): string | undefined {
-    let composable: string | undefined;
-    const visit = (node: ts.Node): void => {
-        if (composable || ts.isFunctionLike(node)) return;
-        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && composablePattern.test(node.expression.text)) {
-            composable = node.expression.text;
-            return;
-        }
-
-        ts.forEachChild(node, visit);
-    };
-
-    for (const body of bodies) {
-        visit(body);
-        if (composable) return composable;
+function findCalledComposable(node: ts.Node): string | undefined {
+    if (ts.isFunctionLike(node)) return;
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && composablePattern.test(node.expression.text)) {
+        return node.expression.text;
     }
+
+    return ts.forEachChild(node, findCalledComposable);
 }
 
 function getBody(node: ts.Node | undefined): ts.Node | undefined {
@@ -52,7 +43,7 @@ function getImplementationBodies(checker: ts.TypeChecker, call: ts.CallExpressio
 
     if (values.some(Boolean)) {
         return values
-            .map((value) => getBody(value))
+            .map(getBody)
             .filter((body) => body !== undefined);
     }
 
@@ -62,7 +53,7 @@ function getImplementationBodies(checker: ts.TypeChecker, call: ts.CallExpressio
     const name = declaration && ts.isFunctionDeclaration(declaration) ? declaration.name : undefined;
     const implementations = name ? checker.getSymbolAtLocation(name)?.declarations ?? [] : [declaration];
     return implementations
-        .map((implementation) => getBody(implementation))
+        .map(getBody)
         .filter((body) => body !== undefined);
 }
 
@@ -113,17 +104,21 @@ export const noComposableInHeadGetter: Rule.RuleModule = {
             }
 
             if (!checker || !nodeMap) return;
-            const composable = findCalledComposable(getImplementationBodies(checker, nodeMap.get(node) as ts.CallExpression));
-            if (!composable) return;
-            context.report({
-                data: {
-                    composable,
-                    function: context.sourceCode.getText(callee),
-                    head,
-                },
-                messageId: 'indirectGetter',
-                node,
-            });
+            for (const body of getImplementationBodies(checker, nodeMap.get(node) as ts.CallExpression)) {
+                const composable = findCalledComposable(body);
+                if (!composable) continue;
+                context.report({
+                    data: {
+                        composable,
+                        function: context.sourceCode.getText(callee),
+                        head,
+                    },
+                    messageId: 'indirectGetter',
+                    node,
+                });
+
+                return;
+            }
         }
 
         return {
