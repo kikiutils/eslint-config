@@ -7,7 +7,6 @@ import {
 import kikiutilsEslintPluginVue from '@kikiutils/eslint-plugin-vue';
 import betterTailwindcss from 'eslint-plugin-better-tailwindcss';
 import promise from 'eslint-plugin-promise';
-import { objectEntries } from 'ts-extras';
 
 import { createBaseRules } from './_internals/configs/base-rules';
 import { createTypeAwareConfig } from './_internals/configs/type-aware';
@@ -22,6 +21,8 @@ export async function createVueConfig(environment: 'bun' | 'node' = 'node'): Pro
         unicorn(),
     ]);
 
+    const scriptRules: NonNullable<TypedFlatConfigItem['rules']> = {};
+    for (const config of scriptConfigs.flat()) Object.assign(scriptRules, config.rules);
     const typeAwareConfig = createTypeAwareConfig();
     return {
         name: 'kikiutils/vue',
@@ -35,7 +36,7 @@ export async function createVueConfig(environment: 'bun' | 'node' = 'node'): Pro
             promise,
         },
         rules: {
-            ...Object.fromEntries(scriptConfigs.flat().flatMap((config) => objectEntries(config.rules ?? {}))),
+            ...scriptRules,
             ...createBaseRules(environment),
             ...typescriptConfig.rules,
             ...typeAwareConfig.rules,

@@ -175,10 +175,7 @@ function hasSeoUtils(): boolean {
         return [
             '@nuxtjs/seo',
             'nuxt-seo-utils',
-        ].some((name) => name in {
-            ...dependencies,
-            ...devDependencies,
-        });
+        ].some((name) => dependencies?.[name] !== undefined || devDependencies?.[name] !== undefined);
     } catch {
         // Without a readable package.json, skip the rules that depend on the SEO modules.
         return false;
