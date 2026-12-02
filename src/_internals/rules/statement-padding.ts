@@ -34,7 +34,6 @@ export const statementPadding: Rule.RuleModule = {
                 if (isImportOrReexport(previous) || isImportOrReexport(next)) continue;
                 const previousFirstToken = sourceCode.getFirstToken(previous)!;
                 const lastToken = sourceCode.getLastToken(previous)!;
-                const firstToken = sourceCode.getFirstToken(next)!;
                 const isMultiline = previousFirstToken.loc.start.line !== lastToken.loc.end.line;
                 const blockNode = previous.type === 'ExportDefaultDeclaration'
                   || previous.type === 'ExportNamedDeclaration'
@@ -44,6 +43,7 @@ export const statementPadding: Rule.RuleModule = {
                 const hasBlockClosing = lastToken.value === '}' && blockNode && blockTypes.has(blockNode.type);
 
                 if (!isMultiline && !hasBlockClosing) continue;
+                const firstToken = sourceCode.getFirstToken(next)!;
                 let previousEnd = lastToken.range[1];
                 let previousEndLine = lastToken.loc.end.line;
                 let nextStart = firstToken.range[0];

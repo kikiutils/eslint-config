@@ -1,9 +1,4 @@
-import type {
-    AST,
-    Rule,
-} from 'eslint';
-
-type Comment = ReturnType<Rule.RuleContext['sourceCode']['getAllComments']>[number];
+import type { Rule } from 'eslint';
 
 const closingPunctuators = new Set([
     ')',
@@ -21,58 +16,56 @@ export const commentIndent: Rule.RuleModule = {
     create(context) {
         const { sourceCode } = context;
         const getIndent = (line: number) => /^[\t ]*/.exec(sourceCode.lines[line - 1]!)![0];
-        const startsLine = (token: AST.Token | Comment) => {
-            const previous = sourceCode.getTokenBefore(token, { includeComments: true });
-            return !previous || previous.loc!.end.line < token.loc!.start.line;
-        };
 
         return {
             Program() {
-                for (const comment of sourceCode.getAllComments()) {
-                    if (!startsLine(comment)) continue;
-                    // style/indent lets a comment align with the opening bracket before it, which leaves comments
-                    // at the outer depth after a fixer nests the bracket's contents one level deeper.
-                    let anchor = sourceCode.getTokenBefore(comment, { includeComments: true });
-                    while ((anchor?.type === 'Block' || anchor?.type === 'Line') && startsLine(anchor)) {
-                        anchor = sourceCode.getTokenBefore(anchor, { includeComments: true });
-                    }
+                const comments = sourceCode.getAllComments();
+                for (let index = 0; index < comments.length;) {
+                    const firstIndex = index++;
+                    const first = comments[firstIndex]!;
+                    const opening = sourceCode.getTokenBefore(first, { includeComments: true });
+                    if (opening?.type !== 'Punctuator' || !openingPunctuators.has(opening.value)) continue;
+                    const next = sourceCode.getTokenAfter(first);
+                    if (!next) break;
+                    while (index < comments.length && comments[index]!.range![0] < next.range[0]) index++;
+                    if (closingPunctuators.has(next.value) || comments[index - 1]!.loc!.end.line === next.loc.start.line) continue;
 
-                    if (anchor?.type !== 'Punctuator' || !openingPunctuators.has(anchor.value)) continue;
-                    const next = sourceCode.getTokenAfter(comment);
-                    if (!next || closingPunctuators.has(next.value) || !startsLine(next)) continue;
-                    const { end, start } = comment.loc!;
-                    // style/indent only lets a comment follow the next code when no blank line separates them.
-                    const gapLines = sourceCode.lines.slice(end.line, next.loc.start.line - 1);
-                    if (gapLines.some((text) => !text.trim())) continue;
-                    const indent = getIndent(start.line);
+                    // Only comments after the last blank line can take the following code's indentation.
+                    let lastBlank = next.loc.start.line - 1;
+                    while (lastBlank > first.loc!.end.line && sourceCode.lines[lastBlank - 1]!.trim()) lastBlank--;
                     const expected = getIndent(next.loc.start.line);
-                    if (indent === expected) continue;
-                    const commentLines = Array.from(
-                        { length: end.line - start.line + 1 },
-                        (_, index) => start.line + index,
-                    );
+                    let previousEnd = opening.loc.end.line;
+                    for (let position = firstIndex; position < index; position++) {
+                        const comment = comments[position]!;
+                        const { end, start } = comment.loc!;
+                        if (start.line === previousEnd) break;
+                        previousEnd = end.line;
+                        if (end.line < lastBlank) continue;
+                        const indent = getIndent(start.line);
+                        if (indent === expected) continue;
+                        context.report({
+                            // Shift continuation lines with the opening line of a block comment.
+                            * fix(fixer) {
+                                for (let line = start.line; line <= end.line; line++) {
+                                    if (!sourceCode.lines[line - 1]!.startsWith(indent)) continue;
+                                    const offset = sourceCode.getIndexFromLoc({
+                                        column: 0,
+                                        line,
+                                    });
 
-                    context.report({
-                        // Shift a multiline block comment as a whole so its continuation lines stay aligned.
-                        fix: (fixer) => commentLines
-                            .filter((line) => sourceCode.lines[line - 1]!.startsWith(indent))
-                            .map((line) => {
-                                const offset = sourceCode.getIndexFromLoc({
-                                    column: 0,
-                                    line,
-                                });
-
-                                return fixer.replaceTextRange(
-                                    [
-                                        offset,
-                                        offset + indent.length,
-                                    ],
-                                    expected,
-                                );
-                            }),
-                        loc: comment.loc!,
-                        messageId: 'align',
-                    });
+                                    yield fixer.replaceTextRange(
+                                        [
+                                            offset,
+                                            offset + indent.length,
+                                        ],
+                                        expected,
+                                    );
+                                }
+                            },
+                            loc: comment.loc!,
+                            messageId: 'align',
+                        });
+                    }
                 }
             },
         };

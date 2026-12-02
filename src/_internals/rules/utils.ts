@@ -12,7 +12,7 @@ type MemberNode = Extract<Callee, { type: 'MemberExpression' }>;
 
 export type TokenStore = Pick<
     SourceCode,
-    'commentsExistBetween' | 'getLastToken' | 'getTokenAfter' | 'getTokenBefore' | 'getTokensBetween'
+    'commentsExistBetween' | 'getFirstTokenBetween' | 'getLastToken' | 'getTokenAfter' | 'getTokenBefore' | 'getTokensBetween'
 >;
 
 export interface ParserServices {

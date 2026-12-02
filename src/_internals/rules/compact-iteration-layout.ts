@@ -7,6 +7,7 @@ export const compactIterationLayout: Rule.RuleModule = {
         const { sourceCode } = context;
 
         function checkParentheses(node: IterationNode): void {
+            if (node.loc!.start.line === node.body.loc!.start.line) return;
             const openingParen = sourceCode.getFirstToken(node, (token) => token.value === '(')!;
             const closingParen = sourceCode.getTokenBefore(node.body)!;
             const next = sourceCode.getTokenAfter(openingParen)!;

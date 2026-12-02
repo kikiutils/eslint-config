@@ -43,66 +43,49 @@ export const consistentParameterLayout: Rule.RuleModule = {
             function checkTestCallLayout(node: CallNode): void {
                 const items = node.arguments;
                 if (!items.length) return;
+                // Punctuation between two positions on the same line cannot introduce a multiline gap.
+                if (
+                    node.loc!.start.line === items[0]!.loc!.start.line
+                    && items.every((item, index) => item.loc!.end.line === (items[index + 1]?.loc!.start.line ?? node.loc!.end.line))
+                ) return;
+
                 const openingParen = getCallOpeningParen(node)!;
 
                 const closingParen = tokenStore.getLastToken(node)!;
                 const previous = tokenStore.getTokenBefore(closingParen)!;
-                const gaps: Array<[AST.Token, AST.Token, string]> = [
-                    [
-                        openingParen,
-                        tokenStore.getTokenAfter(openingParen)!,
-                        '',
-                    ],
-                    [
-                        previous,
-                        closingParen,
-                        '',
-                    ],
-                ];
+                const fixes: Rule.Fix[] = [];
 
+                function collectGap(left: AST.Token, right: AST.Token, text: string): boolean {
+                    // A boundary comment keeps the whole list in its original layout.
+                    if (tokenStore.commentsExistBetween(left, right)) return false;
+                    if (left.loc.end.line !== right.loc.start.line) {
+                        fixes.push({
+                            range: [
+                                left.range[1],
+                                right.range[0],
+                            ],
+                            text,
+                        });
+                    }
+
+                    return true;
+                }
+
+                if (!collectGap(openingParen, tokenStore.getTokenAfter(openingParen)!, '') || !collectGap(previous, closingParen, '')) return;
                 for (let index = 1; index < items.length; index++) {
-                    const comma = tokenStore.getTokensBetween(items[index - 1]!, items[index]!)
-                        .find((token) => token.type === 'Punctuator' && token.value === ',')!;
+                    const comma = tokenStore.getFirstTokenBetween(
+                        items[index - 1]!,
+                        items[index]!,
+                        (token) => token.type === 'Punctuator' && token.value === ',',
+                    )!;
 
-                    gaps.push(
-                        [
-                            tokenStore.getTokenBefore(comma)!,
-                            comma,
-                            '',
-                        ],
-                        [
-                            comma,
-                            tokenStore.getTokenAfter(comma)!,
-                            ' ',
-                        ],
-                    );
+                    if (!collectGap(tokenStore.getTokenBefore(comma)!, comma, '') || !collectGap(comma, tokenStore.getTokenAfter(comma)!, ' ')) return;
                 }
 
-                if (previous.value === ',') {
-                    gaps.push([
-                        tokenStore.getTokenBefore(previous)!,
-                        previous,
-                        '',
-                    ]);
-                }
-
-                // Keep the whole list's layout when a boundary comment prevents safe compaction.
-                if (gaps.some(([left, right]) => tokenStore.commentsExistBetween(left, right))) return;
-                const multilineGaps = gaps.filter(([left, right]) => left.loc.end.line !== right.loc.start.line);
-                if (!multilineGaps.length) return;
-
+                if (previous.value === ',' && !collectGap(tokenStore.getTokenBefore(previous)!, previous, '')) return;
+                if (!fixes.length) return;
                 context.report({
-                    fix: (fixer) => multilineGaps.map(([
-                        left,
-                        right,
-                        text,
-                    ]) => fixer.replaceTextRange(
-                        [
-                            left.range[1],
-                            right.range[0],
-                        ],
-                        text,
-                    )),
+                    fix: () => fixes,
                     messageId: 'compactTestCall',
                     node,
                 });
@@ -113,7 +96,7 @@ export const consistentParameterLayout: Rule.RuleModule = {
                 items: readonly ListItem[],
             ): void {
                 const first = items[0];
-                if (!first) return;
+                if (!first || node.loc!.start.line === node.loc!.end.line) return;
                 const isSingleParameter = items.length === 1;
 
                 // JSX argument layout belongs to the JSX formatting rules.
@@ -133,22 +116,18 @@ export const consistentParameterLayout: Rule.RuleModule = {
                     ? tokenStore.getLastToken(node)
                     : tokenStore.getTokenAfter(items.at(-1)!, (token) => token.value === ')');
 
+                if (!closingParen || openingParen.loc.start.line === closingParen.loc.end.line) return;
                 const next = tokenStore.getTokenAfter(openingParen)!;
-
                 if (isSingleParameter) {
-                    if (!closingParen || closingParen.value !== ')') return;
-                    let previous = tokenStore.getTokenBefore(closingParen)!;
-                    if (previous.value === ',') previous = tokenStore.getTokenBefore(previous)!;
+                    if (closingParen.value !== ')') return;
+                    const previous = tokenStore.getTokenBefore(closingParen)!;
+                    const hasOpeningNewline = openingParen.loc.end.line !== next.loc.start.line;
+                    const hasClosingNewline = previous.loc.end.line !== closingParen.loc.start.line;
+                    if (hasOpeningNewline === hasClosingNewline) return;
                     if (
                         tokenStore.commentsExistBetween(openingParen, next)
-                        || tokenStore.commentsExistBetween(previous, closingParen)
+                        || tokenStore.commentsExistBetween(previous.value === ',' ? tokenStore.getTokenBefore(previous)! : previous, closingParen)
                     ) return;
-
-                    const hasOpeningNewline = openingParen.loc.end.line !== next.loc.start.line;
-                    const hasClosingNewline = tokenStore.getTokenBefore(closingParen)!.loc.end.line
-                      !== closingParen.loc.start.line;
-
-                    if (hasOpeningNewline === hasClosingNewline) return;
 
                     context.report({
                         fix: (fixer) => hasOpeningNewline
@@ -161,16 +140,13 @@ export const consistentParameterLayout: Rule.RuleModule = {
                     return;
                 }
 
-                if (!closingParen || openingParen.loc.start.line === closingParen.loc.end.line) return;
-
                 if (isTemplate) {
                     // Script list formatters do not traverse Vue template expressions.
                     const newlineOffsets: number[] = [];
                     if (openingParen.loc.end.line === next.loc.start.line) newlineOffsets.push(openingParen.range[1]);
                     for (let index = 1; index < items.length; index++) {
                         const item = items[index]!;
-                        const comma = tokenStore.getTokensBetween(items[index - 1]!, item)
-                            .find((token) => token.value === ',');
+                        const comma = tokenStore.getFirstTokenBetween(items[index - 1]!, item, (token) => token.value === ',');
 
                         if (comma && comma.loc.end.line === tokenStore.getTokenAfter(comma)!.loc.start.line) {
                             newlineOffsets.push(comma.range[1]);
