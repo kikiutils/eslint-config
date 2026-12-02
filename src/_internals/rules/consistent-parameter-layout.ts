@@ -43,7 +43,6 @@ export const consistentParameterLayout: Rule.RuleModule = {
             function checkTestCallLayout(node: CallNode): void {
                 const items = node.arguments;
                 if (!items.length) return;
-                // Punctuation between two positions on the same line cannot introduce a multiline gap.
                 if (
                     node.loc!.start.line === items[0]!.loc!.start.line
                     && items.every((item, index) => item.loc!.end.line === (items[index + 1]?.loc!.start.line ?? node.loc!.end.line))

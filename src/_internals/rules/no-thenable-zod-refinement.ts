@@ -19,8 +19,7 @@ function isNonPromiseThenable(checker: TypeChecker, type: Type): boolean {
     );
 }
 
-// Zod awaits a refinement only when it returns a native Promise (`instanceof Promise`, so subtypes and branded
-// intersections such as `SafePromise` count); any other thenable counts as a truthy result.
+// Zod uses `instanceof Promise`, which also accepts subclasses and branded Promise values.
 function isPromise(checker: TypeChecker, type: Type): boolean {
     if (type.isIntersection()) return type.types.some((part) => isPromise(checker, part));
     if (type.getSymbol()?.getName() === 'Promise') return true;

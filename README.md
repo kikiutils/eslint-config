@@ -46,10 +46,10 @@ export default antfu(
 );
 ```
 
-- Only `createBaseConfigs()` is required; the other presets cover Vue, Nuxt, and CSS/SCSS files (indented `.sass` is not supported).
-- `createNuxtConfigs()` turns off the SSR-only rules when `nuxt.config.*` sets `ssr: false`; pass `{ ssr }` to override.
+- Start with `createBaseConfigs()` and add the presets for Vue, Nuxt, or CSS/SCSS as needed.
+- `createNuxtConfigs()` detects a literal top-level `ssr: false` in the exported config in the working directory. Pass `{ ssr }` when your project computes the setting.
 - Type-aware checks use TypeScript's Project Service, so linted TypeScript and Vue files must belong to a discoverable `tsconfig.json`.
-- `kikiutils/prefer-enhanced-date` fixes code to `EnhancedDate` from `@kikiutils/shared` v24 or later; install it, or turn the rule off.
+- Install `@kikiutils/shared` v24 or later for the imports added by `kikiutils/prefer-enhanced-date`, or disable the rule.
 
 ## License
 

@@ -44,7 +44,6 @@ export const commentIndent: Rule.RuleModule = {
                         const indent = getIndent(start.line);
                         if (indent === expected) continue;
                         context.report({
-                            // Shift continuation lines with the opening line of a block comment.
                             * fix(fixer) {
                                 for (let line = start.line; line <= end.line; line++) {
                                     if (!sourceCode.lines[line - 1]!.startsWith(indent)) continue;

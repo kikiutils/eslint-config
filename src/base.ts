@@ -122,7 +122,6 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                             'CallExpression[callee.object.name="Bun"][callee.property.name=/^sleep(Sync)?$/]',
                         ].join(', '),
                     },
-                    // An implementation types the mock; only an empty one falls back to `(...args: any[]) => any`.
                     {
                         message: 'An empty `vi.fn()` is typed `(...args: any[]) => any`; pass a type parameter or an implementation.',
                         selector: 'CallExpression[callee.object.name="vi"][callee.property.name="fn"][arguments.length=0]:not([typeArguments])',
@@ -194,7 +193,6 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
                 ],
             },
         },
-        // Ignore all extracted Markdown code blocks, but keep linting Markdown itself.
         {
             name: 'kikiutils/ignores/markdown-code-blocks',
             ignores: ['**/*.md/**'],

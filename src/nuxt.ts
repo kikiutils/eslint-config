@@ -177,12 +177,11 @@ function hasSeoUtils(): boolean {
             'nuxt-seo-utils',
         ].some((name) => dependencies?.[name] !== undefined || devDependencies?.[name] !== undefined);
     } catch {
-        // Without a readable package.json, skip the rules that depend on the SEO modules.
         return false;
     }
 }
 
-// Loading the Nuxt config would run its imports, so only a literal `ssr: false` on the exported config object counts.
+// Importing the project's Nuxt config would execute application code during ESLint startup.
 function isSsrDisabled(): boolean {
     for (const extension of [
         'js',

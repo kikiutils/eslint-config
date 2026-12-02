@@ -58,8 +58,7 @@ export async function createVueConfig(environment: 'bun' | 'node' = 'node'): Pro
             'better-tailwindcss/no-unnecessary-whitespace': 'error',
             // Keeps antfu's Vue setting, which the spread node rules above would re-enable.
             'node/prefer-global/process': 'off',
-            // typescript-eslint cannot see the types vue-tsc infers from templates (e.g. `useTemplateRef('name')`) or
-            // resolve `.vue` imports, so these report unresolved types rather than real `any`; `vue-tsc` checks them.
+            // vue-tsc resolves template refs and .vue imports that typescript-eslint sees as unsafe.
             'ts/no-unsafe-argument': 'off',
             'ts/no-unsafe-assignment': 'off',
             'ts/no-unsafe-call': 'off',

@@ -10,15 +10,14 @@ import type { ParserServices } from './utils';
 type CallNode = Extract<Rule.Node, { type: 'CallExpression' }>;
 type ProvidedName = keyof typeof importSources;
 
-// Replaces the start of a call up to `range[1]` with `text`; the rest of the call stays as written.
-interface Edit {
+interface CallPrefixEdit {
     provides?: ProvidedName;
     range: AST.Range;
     text: string;
 }
 
 interface Plan {
-    edit?: Edit;
+    edit?: CallPrefixEdit;
     replacement: string;
     returnsDate: boolean;
 }
@@ -84,8 +83,7 @@ const staticMethods = new Map<string, string>(objectEntries({
     startOfYesterday: 'startOfYesterday',
 }));
 
-// Receivers that need no parentheses before a member access.
-const memberSafeTypes = new Set([
+const unparenthesizedReceiverTypes = new Set([
     'CallExpression',
     'Identifier',
     'MemberExpression',
@@ -122,7 +120,6 @@ export const preferEnhancedDate: Rule.RuleModule = {
         // Type information only finds receivers that already are EnhancedDate; files without it are still fixed.
         const checker = services?.program?.getTypeChecker();
         const nodeMap = services?.esTreeNodeToTSNodeMap;
-        // Calls are collected first so a call can chain onto the rewrite of a date-fns call in its arguments.
         const dateFnsCalls = new Map<CallNode, string>();
         const plans = new Map<CallNode, Plan | undefined>();
 
@@ -138,11 +135,11 @@ export const preferEnhancedDate: Rule.RuleModule = {
             return definitions.every((definition) => definition.type === 'ImportBinding' && isTypeImport(definition.parent));
         }
 
-        // Unresolved Nuxt auto-imports and import insertion points are shared by all scopes of this file.
         const unresolved: Partial<Record<ProvidedName, boolean>> = {};
         const imports: Partial<Record<ProvidedName, Rule.Fix>> = {};
 
-        function isUnresolved(name: ProvidedName): boolean {
+        // Nuxt auto-imports can appear as unresolved references during linting.
+        function hasUnresolvedReference(name: ProvidedName): boolean {
             return unresolved[name] ??= sourceCode.scopeManager.globalScope!.through.some((reference) => reference.identifier.name === name);
         }
 
@@ -175,7 +172,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
         // Another local, date-fns, global or auto-imported `formatDate` may take other arguments, so those files keep the wrapper.
         function isSharedFormatDateAvailable(node: Rule.Node): boolean {
             const definitions = findVariable(sourceCode.getScope(node), 'formatDate')?.defs;
-            if (!definitions) return !isUnresolved('formatDate');
+            if (!definitions) return !hasUnresolvedReference('formatDate');
             return definitions.length > 0 && definitions.every((definition) => definition.type === 'ImportBinding'
               && (definition.parent as unknown as { source: { value: unknown } }).source.value === importSources.formatDate);
         }
@@ -188,7 +185,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 return isValue ? fix : null;
             }
 
-            if (isUnresolved(name)) return fix;
+            if (hasUnresolvedReference(name)) return fix;
             // Configs often parse CommonJS files as modules, so the extension decides as well.
             if (sourceCode.ast.sourceType !== 'module' || /\.c[jt]s$/.test(context.filename)) return null;
             return [
@@ -197,8 +194,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
             ];
         }
 
-        // Includes the parentheses written around an argument, which belong to its text.
-        function getArgumentTokens(node: Rule.Node, openParen: AST.Token): [AST.Token, AST.Token] {
+        function getArgumentTokensWithParens(node: Rule.Node, openParen: AST.Token): [AST.Token, AST.Token] {
             let first = sourceCode.getFirstToken(node)!;
             let last = sourceCode.getLastToken(node)!;
             for (;;) {
@@ -245,7 +241,6 @@ export const preferEnhancedDate: Rule.RuleModule = {
 
             const [target, ...rest] = node.arguments as Rule.Node[];
             if (!target || !instanceMethods.has(name)) return;
-            // A date-fns call that is rewritten too returns a new EnhancedDate, so the method chains onto its rewrite.
             const inner = target.type === 'CallExpression' && dateFnsCalls.has(target) ? getPlan(target) : undefined;
             const innerEdit = inner?.returnsDate ? inner.edit : undefined;
             const isNewDate = target.type === 'NewExpression'
@@ -257,7 +252,6 @@ export const preferEnhancedDate: Rule.RuleModule = {
             const isWrapped = !isFresh && !isExisting;
             // date-fns `isValid()` is false for anything but a Date or number, which a wrapper would parse instead.
             if (name === 'isValid' && isWrapped) return;
-            // Shared's `formatDate` takes the same arguments and reads better than a wrapper.
             if (name === 'format' && isWrapped && isSharedFormatDateAvailable(node)) {
                 return {
                     edit: {
@@ -273,7 +267,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 };
             }
 
-            const [firstToken, lastToken] = getArgumentTokens(target, openParen);
+            const [firstToken, lastToken] = getArgumentTokensWithParens(target, openParen);
             const targetText = sourceCode.text.slice(firstToken.range[0], lastToken.range[1]);
             const closeParen = sourceCode.getLastToken(node)!;
             const separator = rest.length ? sourceCode.getTokenAfter(lastToken)! : closeParen;
@@ -299,7 +293,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 receiver = `new EnhancedDate${sourceCode.text.slice(callee.range![1], target.range![1]) || '()'}`;
             } else if (isExisting) {
                 const isParenthesized = firstToken !== sourceCode.getFirstToken(target);
-                receiver = memberSafeTypes.has(target.type) || isParenthesized ? targetText : `(${targetText})`;
+                receiver = unparenthesizedReceiverTypes.has(target.type) || isParenthesized ? targetText : `(${targetText})`;
             }
 
             return {
@@ -348,7 +342,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 return;
             }
 
-            // `Date.now()` and other statics return numbers; `EnhancedDate` inherits them and would only add an import.
+            // EnhancedDate inherits the static Date methods, so rewriting those calls would only add an import.
             if (!isCallee) return;
             context.report({
                 fix: (fixer) => withProvided(parent, fixer, 'EnhancedDate', fixer.replaceText(identifier, 'EnhancedDate')),
@@ -395,7 +389,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 }
             },
             'Program:exit': () => {
-                // Every plan exists before reporting, so calls chained into an outer rewrite are known.
+                // Outer calls can absorb inner edits regardless of the order of the date-fns imports.
                 for (const node of dateFnsCalls.keys()) getPlan(node);
                 for (const [node, name] of dateFnsCalls) reportDateFnsCall(node, name);
                 const { globalScope } = sourceCode.scopeManager;
