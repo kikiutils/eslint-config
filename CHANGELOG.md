@@ -1,5 +1,25 @@
 # Changelog
 
+## v12.1.0
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.5...v12.1.0)
+
+### 🚀 Enhancements
+
+- Allow setting tsconfigRootDir for type-aware configs ([b96a062](https://github.com/kikiutils/eslint-config/commit/b96a062))
+
+### 🏡 Chore
+
+- Update vscode settings ([aec3565](https://github.com/kikiutils/eslint-config/commit/aec3565))
+- Update editorconfig ([0e1168c](https://github.com/kikiutils/eslint-config/commit/0e1168c))
+- Upgrade deps ([fd655dd](https://github.com/kikiutils/eslint-config/commit/fd655dd))
+- Update fam script ([205d65b](https://github.com/kikiutils/eslint-config/commit/205d65b))
+- Upgrade deps ([d4deb0c](https://github.com/kikiutils/eslint-config/commit/d4deb0c))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.0.5
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.4...v12.0.5)
