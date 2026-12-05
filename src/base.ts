@@ -10,11 +10,13 @@ import promise from 'eslint-plugin-promise';
 
 import { createBaseRules } from './_internals/configs/base-rules';
 import { jsdocSettings } from './_internals/configs/jsdoc';
+import type { TypeAwareOptions } from './_internals/configs/type-aware';
 import { createTypeAwareConfig } from './_internals/configs/type-aware';
 import { typescriptConfig } from './_internals/configs/typescript';
 import { kikiutilsPlugin } from './_internals/rules';
 
 export { createBaseRules };
+export type { TypeAwareOptions };
 
 const vscodeOrderSensitiveArrayProperties = [
     'args',
@@ -30,7 +32,7 @@ const vscodeOrderSensitiveArrayProperties = [
 
 const testSleepMessage = 'A fixed wait makes tests slow and flaky. Use fake timers for timer-driven code, or wait for the event or condition itself, such as with `vi.waitFor()`. To assert that something has not happened yet, await one event loop turn with `setImmediate` from `node:timers/promises`.';
 
-export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFlatConfigItem[] {
+export function createBaseConfigs(environment: 'bun' | 'node' = 'node', options: TypeAwareOptions = {}): TypedFlatConfigItem[] {
     return [
         {
             name: 'kikiutils/base',
@@ -76,7 +78,7 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node'): TypedFl
             ],
         },
         {
-            ...createTypeAwareConfig(),
+            ...createTypeAwareConfig(options),
             name: 'kikiutils/type-aware',
             files: [
                 GLOB_TS,

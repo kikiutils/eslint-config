@@ -1,12 +1,20 @@
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
 import typefest from 'eslint-plugin-typefest';
 
-export function createTypeAwareConfig(): TypedFlatConfigItem {
+export interface TypeAwareOptions {
+    /**
+     * Directory the Project Service resolves `tsconfig.json` from; pass `import.meta.dirname` from the ESLint config.
+     * The default working directory breaks when an editor runs ESLint from a nested package such as a workspace.
+     */
+    tsconfigRootDir?: string;
+}
+
+export function createTypeAwareConfig({ tsconfigRootDir = process.cwd() }: TypeAwareOptions = {}): TypedFlatConfigItem {
     return {
         languageOptions: {
             parserOptions: {
                 projectService: true,
-                tsconfigRootDir: process.cwd(),
+                tsconfigRootDir,
             },
         },
         plugins: { typefest },

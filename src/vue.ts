@@ -9,11 +9,12 @@ import betterTailwindcss from 'eslint-plugin-better-tailwindcss';
 import promise from 'eslint-plugin-promise';
 
 import { createBaseRules } from './_internals/configs/base-rules';
+import type { TypeAwareOptions } from './_internals/configs/type-aware';
 import { createTypeAwareConfig } from './_internals/configs/type-aware';
 import { typescriptConfig } from './_internals/configs/typescript';
 import { kikiutilsPlugin } from './_internals/rules';
 
-export async function createVueConfig(environment: 'bun' | 'node' = 'node'): Promise<TypedFlatConfigItem> {
+export async function createVueConfig(environment: 'bun' | 'node' = 'node', options: TypeAwareOptions = {}): Promise<TypedFlatConfigItem> {
     // antfu scopes these rule sets to JS and TS files; `<script>` blocks need them too.
     const scriptConfigs = await Promise.all([
         jsdoc(),
@@ -23,7 +24,7 @@ export async function createVueConfig(environment: 'bun' | 'node' = 'node'): Pro
 
     const scriptRules: NonNullable<TypedFlatConfigItem['rules']> = {};
     for (const config of scriptConfigs.flat()) Object.assign(scriptRules, config.rules);
-    const typeAwareConfig = createTypeAwareConfig();
+    const typeAwareConfig = createTypeAwareConfig(options);
     return {
         name: 'kikiutils/vue',
         files: ['**/*.vue'],

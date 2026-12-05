@@ -39,16 +39,16 @@ export default antfu(
         typescript: true,
         vue: true,
     },
-    createBaseConfigs(),
+    createBaseConfigs('node', { tsconfigRootDir: import.meta.dirname }),
     createStyleFilesConfigs(),
     createNuxtConfigs(),
-    createVueConfig(),
+    createVueConfig('node', { tsconfigRootDir: import.meta.dirname }),
 );
 ```
 
 - Start with `createBaseConfigs()` and add the presets for Vue, Nuxt, or CSS/SCSS as needed.
 - `createNuxtConfigs()` detects a literal top-level `ssr: false` in the exported config in the working directory. Pass `{ ssr }` when your project computes the setting.
-- Type-aware checks use TypeScript's Project Service, so linted TypeScript and Vue files must belong to a discoverable `tsconfig.json`.
+- Type-aware checks use TypeScript's Project Service, so linted TypeScript and Vue files must belong to a discoverable `tsconfig.json`. Pass `tsconfigRootDir: import.meta.dirname`; the default is the working directory, which an editor sets to a nested package such as a workspace.
 - Install `@kikiutils/shared` v24 or later for the imports added by `kikiutils/prefer-enhanced-date`, or disable the rule.
 
 ## License
