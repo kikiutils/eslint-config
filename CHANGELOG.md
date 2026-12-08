@@ -1,5 +1,17 @@
 # Changelog
 
+## v12.3.0
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.2.0...v12.3.0)
+
+### 🚀 Enhancements
+
+- Add no-wrapped-comment rule to join hand-wrapped line comments ([26cdfdd](https://github.com/kikiutils/eslint-config/commit/26cdfdd))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.2.0
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.1.0...v12.2.0)
