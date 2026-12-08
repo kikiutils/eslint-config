@@ -1,5 +1,21 @@
 # Changelog
 
+## v12.2.0
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.1.0...v12.2.0)
+
+### 🚀 Enhancements
+
+- Add execa and lru-cache to e18e/ban-dependencies allowed list ([4613fed](https://github.com/kikiutils/eslint-config/commit/4613fed))
+
+### 🏡 Chore
+
+- Upgrade deps ([858a0a0](https://github.com/kikiutils/eslint-config/commit/858a0a0))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.1.0
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.0.5...v12.1.0)
