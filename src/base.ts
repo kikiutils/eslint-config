@@ -39,7 +39,13 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node', options:
             rules: {
                 'e18e/ban-dependencies': [
                     'error',
-                    { allowed: ['axios'] },
+                    {
+                        allowed: [
+                            'axios',
+                            'execa',
+                            'lru-cache',
+                        ],
+                    },
                 ],
                 'e18e/prefer-static-regex': 'off',
                 'style/linebreak-style': [
