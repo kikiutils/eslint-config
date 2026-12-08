@@ -10,12 +10,12 @@ import { noReactiveComposableReturn } from './no-reactive-composable-return';
 import { noReactiveDestructure } from './no-reactive-destructure';
 import { noSilentCatch } from './no-silent-catch';
 import { noThenableZodRefinement } from './no-thenable-zod-refinement';
+import { noWrappedComment } from './no-wrapped-comment';
 import { preferEnhancedDate } from './prefer-enhanced-date';
 import { promiseFunctionAsync } from './promise-function-async';
 import { statementPadding } from './statement-padding';
 
-// Each scope adds its restrictions under its own name: a later config replaces a rule's whole option list,
-// so sharing the core rule would drop the restrictions of every broader scope.
+// Each scope adds its restrictions under its own name: a later config replaces a rule's whole option list, so sharing the core rule would drop the restrictions of every broader scope.
 // eslint-disable-next-line ts/no-deprecated -- No supported API exposes core rules yet; typescript-eslint uses it too.
 const coreRules = builtinRules;
 const noRestrictedImports = coreRules.get('no-restricted-imports')!;
@@ -40,6 +40,7 @@ export const kikiutilsPlugin = {
         'no-restricted-test-syntax': noRestrictedSyntax,
         'no-silent-catch': noSilentCatch,
         'no-thenable-zod-refinement': noThenableZodRefinement,
+        'no-wrapped-comment': noWrappedComment,
         'prefer-enhanced-date': preferEnhancedDate,
         'promise-function-async': promiseFunctionAsync,
         'statement-padding': statementPadding,

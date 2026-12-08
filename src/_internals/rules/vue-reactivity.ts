@@ -15,8 +15,7 @@ const reactiveProxyAliases = new Set([
     'UnwrapRefSimple',
 ]);
 
-// A plain-object result is not an alias reference but the alias's own mapped type (e.g. `{ a: number }` from
-// `reactive({ a: 1 })`), so the alias only survives as the declaration enclosing that mapped type.
+// A plain-object result is not an alias reference but the alias's own mapped type (e.g. `{ a: number }` from `reactive({ a: 1 })`), so the alias only survives as the declaration enclosing that mapped type.
 function getOriginAlias(checker: TypeChecker, type: Type): TsSymbol | undefined {
     if (type.aliasSymbol) return type.aliasSymbol;
     const declaration = type.getSymbol()?.declarations?.[0];

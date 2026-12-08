@@ -66,8 +66,7 @@ export const noComposableInHeadGetter: Rule.RuleModule = {
         const headCalls: Array<{ head: string; node: CallNode }> = [];
         const getters: Array<{ head: string; node: FunctionNode }> = [];
 
-        // Functions in a head input run when the head is resolved after setup, except callbacks passed to other calls,
-        // such as `.map()`, which run while the input is built; `computed()` getters are also evaluated later.
+        // Functions in a head input run when the head is resolved after setup, except callbacks passed to other calls, such as `.map()`, which run while the input is built; `computed()` getters are also evaluated later.
         function enterFunction(node: FunctionNode): void {
             const headCall = headCalls.at(-1);
             if (!headCall) return;

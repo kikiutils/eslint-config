@@ -52,6 +52,7 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         'kikiutils/consistent-condition-layout': 'error',
         'kikiutils/consistent-parameter-layout': 'error',
         'kikiutils/no-silent-catch': 'error',
+        'kikiutils/no-wrapped-comment': 'error',
         'kikiutils/prefer-enhanced-date': 'error',
         'kikiutils/statement-padding': 'error',
         'max-classes-per-file': [

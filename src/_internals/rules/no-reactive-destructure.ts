@@ -4,8 +4,7 @@ import type { ParserServices } from './utils';
 import { composablePattern } from './utils';
 import { isReactiveProxy } from './vue-reactivity';
 
-// Destructuring loses reactivity only where it runs once: at module or `<script setup>` top level, in a composable or in
-// `setup()`. Callbacks such as event handlers or `computed()` getters read the current values on every call.
+// Destructuring loses reactivity only where it runs once: at module or `<script setup>` top level, in a composable or in `setup()`. Callbacks such as event handlers or `computed()` getters read the current values on every call.
 function runsOnce(node: Rule.Node): boolean {
     let current: null | Rule.Node = node.parent;
     while (current) {
