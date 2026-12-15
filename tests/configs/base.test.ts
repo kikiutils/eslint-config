@@ -78,6 +78,14 @@ describe.concurrent('base eslint config factory', () => {
                 'no-restricted-syntax',
             ],
             [
+                'await navigator.clipboard.writeText(text);',
+                'no-restricted-syntax',
+            ],
+            [
+                'await window.navigator.clipboard?.write([item]);',
+                'no-restricted-syntax',
+            ],
+            [
                 'try { run(); } catch {}',
                 'no-empty',
             ],
@@ -104,6 +112,7 @@ describe.concurrent('base eslint config factory', () => {
         it.for([
             'try { run(); } catch { /* The fallback below covers it. */ }',
             'import { x } from \'./_internals/x\'; x();',
+            'if (typeof navigator.clipboard?.writeText === \'function\') await navigator.clipboard.readText();',
         ])('should allow %s', (input, { expect }) => {
             expect(verifyRuleIds(input, configs, 'fixture.ts')).toEqual([]);
         });

@@ -97,6 +97,10 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
                 message: '`structuredClone()` drops prototypes, turning class instances such as `ObjectId` into plain objects, and throws on Vue reactive proxies. Use `cloneDeep()` from es-toolkit, or spread only the level you change.',
                 selector: 'CallExpression[callee.name="structuredClone"]',
             },
+            {
+                message: '`navigator.clipboard` is undefined outside secure contexts, and its writes may reject on denied permission or missing user activation. Use `copyTextToClipboard()` / `copyBlobToClipboard()` from `@kikiutils/shared/clipboard`, which catch failures and return whether the copy succeeded.',
+                selector: 'CallExpression[callee.property.name=/^write(?:Text)?$/][callee.object.property.name="clipboard"]:matches([callee.object.object.name="navigator"], [callee.object.object.property.name="navigator"])',
+            },
         ],
         'no-unassigned-vars': 'error',
         'no-unsafe-optional-chaining': 'error',
