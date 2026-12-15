@@ -1,5 +1,27 @@
 # Changelog
 
+## v12.4.0
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.3.0...v12.4.0)
+
+### 🚀 Enhancements
+
+- **base:** Restrict direct `navigator.clipboard` write calls ([e187db3](https://github.com/kikiutils/eslint-config/commit/e187db3))
+
+### 📖 Documentation
+
+- **agents:** Rewrite maintenance principles as concise English bullets ([098eade](https://github.com/kikiutils/eslint-config/commit/098eade))
+
+### 🏡 Chore
+
+- **scripts:** Unify the shell script header ([8d787db](https://github.com/kikiutils/eslint-config/commit/8d787db))
+- **pnpm:** Disable workspace skills ([338b8c9](https://github.com/kikiutils/eslint-config/commit/338b8c9))
+- Upgrade deps ([abe9ea2](https://github.com/kikiutils/eslint-config/commit/abe9ea2))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.3.0
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.2.0...v12.3.0)
