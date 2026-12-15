@@ -1,11 +1,6 @@
-# 專案定位與維護原則
-
-`@kikiutils/eslint-config` 依作者自己 repositories 的程式風格、依賴與開發流程制定，不以通用套件的完整覆蓋為目標；公開發佈不代表要滿足其他專案的偏好。這些 repositories 的程式碼主要由 AI 撰寫與審查。
-
-- 規則的去留以作者實際使用的下游 repositories 為準：新增、調整或升級規則前，先在下游實際執行，檢視報出的內容。誤報多，或照提示修正會刪掉有效防禦的規則不開。
-- 只加能抓到實際 bug 或能自動修正的規則；不能自動修正的純風格規則（行長、命名慣例等）不加。
-- auto-fix 不得改變程式行為，例如物件、Map、Set、enum 的走訪順序。
-- 自訂規則能用型別資訊（`parserServices`、type checker）判斷時優先使用，不以純 AST 猜型別。
-- 日常程式碼與真實依賴自然出現的名稱衝突、作用域、執行順序、註解歸屬及修正前後的行為都須正確處理；刻意假冒工具或依賴、刻意製造衝突等對抗性案例不在設計範圍，不為此新增驗證框架、fixtures，或縮減正常用法的 auto-fix。
-- 既有簡單且不妨礙正常使用的保護不必為精簡而刪除；罕見語法、parser／plugin 組合及環境在有實際需求時再擴充。
-- 能以現有設定、上游規則或小幅修改解決的，就不新增通用框架、相容層或額外依賴。
+- Personal ESLint config for the author's repos, whose code is mostly AI-written and reviewed; publishing it doesn't mean serving other projects' preferences.
+- Only rules that catch real bugs or auto-fix.
+- Auto-fix must not change behavior, e.g. object, Map, Set or enum iteration order.
+- Prefer type information (`parserServices`, type checker) over guessing types from the AST.
+- Ignore adversarial cases (spoofed tools or dependencies, deliberately constructed conflicts); don't add verification machinery, fixtures or narrow auto-fix for them. Name clashes, scopes, execution order and comment attachment that arise naturally in everyday code and real dependencies must still be handled correctly.
+- Extend rare syntax, parser/plugin combinations or environments only on real need; don't remove existing simple protections just to slim code.
