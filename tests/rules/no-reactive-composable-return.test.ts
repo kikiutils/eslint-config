@@ -56,4 +56,9 @@ describe('no-reactive-composable-return', () => {
     ] as const)('should allow other returns and files outside composables: %s', { timeout: 30_000 }, ([code, name], { expect }) => {
         expect(verify(code, name)).toEqual([]);
     });
+
+    it('should skip JavaScript composables, which have no type information', ({ expect }) => {
+        const input = 'import { reactive } from \'vue\';\nexport function useForm() { return reactive({ name: \'\' }); }\n';
+        expect(verifyRuleIds(input, configs, 'composables/use-form.js')).toEqual([]);
+    });
 });

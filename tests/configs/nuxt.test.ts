@@ -301,6 +301,13 @@ describe('nuxt configs read from the project root', () => {
         expect(verifyRuleIds('export const count = ref(0);', configs, 'app/states/count.ts')).toEqual(expected);
     });
 
+    it('should detect ssr: false in a config exported without defineNuxtConfig', ({ expect }) => {
+        using directory = mkdtempDisposableSync(join(tmpdir(), 'nuxt-eslint-'));
+        writeFileSync(join(directory.path, 'nuxt.config.mjs'), 'export default { ssr: false };\n');
+        const configs = createConfigsIn(directory.path, 'kikiutils/no-restricted-nuxt-app-syntax');
+        expect(verifyRuleIds('export const count = ref(0);', configs, 'app/states/count.ts')).toEqual([]);
+    });
+
     it.for([
         [
             undefined,
