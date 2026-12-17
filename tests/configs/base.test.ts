@@ -204,11 +204,21 @@ describe.concurrent('base eslint config factory', () => {
                 [],
             ],
             [
+                'fixture.test.ts',
+                'expectTypeOf(fetchUser(id)).resolves.toEqualTypeOf<User>();',
+                ['kikiutils/no-restricted-test-syntax'],
+            ],
+            [
+                'fixture.test.ts',
+                'const promise = fetchUser(id);\nexpectTypeOf(promise).resolves.toEqualTypeOf<User>();\nexpectTypeOf(await promise).toEqualTypeOf<User>();',
+                [],
+            ],
+            [
                 'fixture.ts',
                 'await new Promise((resolve) => setTimeout(resolve, 100));',
                 [],
             ],
-        ] as const)('should forbid fixed waits, untyped mocks and TZ stubs only in test files: %s %s', (
+        ] as const)('should forbid fixed waits, untyped mocks, TZ stubs and unawaited type-asserted calls only in test files: %s %s', (
             [
                 filename,
                 code,

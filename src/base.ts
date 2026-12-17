@@ -144,6 +144,10 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node', options:
                         message: 'Under `--pool=threads`, changing `TZ` inside a worker does not switch the local time zone `Date` uses. Set `TZ` before starting Vitest.',
                         selector: 'CallExpression[callee.object.name="vi"][callee.property.name="stubEnv"][arguments.0.value="TZ"]',
                     },
+                    {
+                        message: '`expectTypeOf()` still runs this call at runtime but never awaits its Promise. Store the Promise in a variable and pass it to both `expectTypeOf()` and `await`.',
+                        selector: 'MemberExpression[property.name="resolves"][object.callee.name="expectTypeOf"][object.arguments.0.type=/^(?:Call|New)Expression$/]',
+                    },
                 ],
                 'test/consistent-each-for': [
                     'error',
