@@ -140,6 +140,10 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node', options:
                         message: 'An empty `vi.fn()` is typed `(...args: any[]) => any`; pass a type parameter or an implementation.',
                         selector: 'CallExpression[callee.object.name="vi"][callee.property.name="fn"][arguments.length=0]:not([typeArguments])',
                     },
+                    {
+                        message: 'Under `--pool=threads`, changing `TZ` inside a worker does not switch the local time zone `Date` uses. Set `TZ` before starting Vitest.',
+                        selector: 'CallExpression[callee.object.name="vi"][callee.property.name="stubEnv"][arguments.0.value="TZ"]',
+                    },
                 ],
                 'test/consistent-each-for': [
                     'error',
