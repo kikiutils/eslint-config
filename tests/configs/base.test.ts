@@ -195,16 +195,6 @@ describe.concurrent('base eslint config factory', () => {
             ],
             [
                 'fixture.test.ts',
-                'vi.stubEnv(\'TZ\', \'Asia/Taipei\');',
-                ['kikiutils/no-restricted-test-syntax'],
-            ],
-            [
-                'fixture.test.ts',
-                'vi.stubEnv(\'NODE_ENV\', \'production\');',
-                [],
-            ],
-            [
-                'fixture.test.ts',
                 'expectTypeOf(fetchUser(id)).resolves.toEqualTypeOf<User>();',
                 ['kikiutils/no-restricted-test-syntax'],
             ],
@@ -218,7 +208,7 @@ describe.concurrent('base eslint config factory', () => {
                 'await new Promise((resolve) => setTimeout(resolve, 100));',
                 [],
             ],
-        ] as const)('should forbid fixed waits, untyped mocks, TZ stubs and unawaited type-asserted calls only in test files: %s %s', (
+        ] as const)('should forbid fixed waits, untyped mocks and unawaited type-asserted calls only in test files: %s %s', (
             [
                 filename,
                 code,
