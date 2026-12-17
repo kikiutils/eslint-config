@@ -8,7 +8,7 @@ import type {
 
 import type { ParserServices } from './utils';
 
-const upstream = tseslint.rules['promise-function-async'] as unknown as Rule.RuleModule;
+const upstream = tseslint.rules['promise-function-async'] as unknown as Required<Rule.RuleModule>;
 const promiseMembers = new Set([
     'catch',
     'finally',

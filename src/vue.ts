@@ -26,9 +26,9 @@ export async function createVueConfig(environment: 'bun' | 'node' = 'node', opti
     for (const config of scriptConfigs.flat()) Object.assign(scriptRules, config.rules);
     const typeAwareConfig = createTypeAwareConfig(options);
     return {
+        ...typeAwareConfig,
         name: 'kikiutils/vue',
         files: ['**/*.vue'],
-        languageOptions: typeAwareConfig.languageOptions,
         plugins: {
             ...typeAwareConfig.plugins,
             '@kikiutils/vue': kikiutilsEslintPluginVue,

@@ -297,7 +297,7 @@ describe('nuxt configs read from the project root', () => {
         ],
         { expect },
     ) => {
-        const configs = createConfigsIn(join(fixtures, fixture), 'kikiutils/no-restricted-nuxt-app-syntax', { ssr });
+        const configs = createConfigsIn(join(fixtures, fixture), 'kikiutils/no-restricted-nuxt-app-syntax', ssr === undefined ? {} : { ssr });
         expect(verifyRuleIds('export const count = ref(0);', configs, 'app/states/count.ts')).toEqual(expected);
     });
 

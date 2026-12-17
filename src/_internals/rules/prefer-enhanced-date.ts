@@ -11,7 +11,7 @@ type CallNode = Extract<Rule.Node, { type: 'CallExpression' }>;
 type ProvidedName = keyof typeof importSources;
 
 interface CallPrefixEdit {
-    provides?: ProvidedName;
+    provides?: ProvidedName | undefined;
     range: AST.Range;
     text: string;
 }
