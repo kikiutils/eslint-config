@@ -1,5 +1,48 @@
 # Changelog
 
+## v12.5.0
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.4.0...v12.5.0)
+
+### 🚀 Enhancements
+
+- **base:** Forbid module-level Response instances, whose body can be sent only once ([6d3449c](https://github.com/kikiutils/eslint-config/commit/6d3449c))
+- **base:** Forbid vi.stubEnv('TZ') in tests, which cannot switch the Date time zone inside thread workers ([fa6fce4](https://github.com/kikiutils/eslint-config/commit/fa6fce4))
+- **base:** Forbid expectTypeOf(call()).resolves in tests, which runs the call without awaiting it ([6016ae1](https://github.com/kikiutils/eslint-config/commit/6016ae1))
+
+### 🩹 Fixes
+
+- **generate-package-exports:** Verify exports when TMPDIR is a symlink ([b796967](https://github.com/kikiutils/eslint-config/commit/b796967))
+- **upgrade-dependencies:** Match the -c flag with " $* " ([99deb48](https://github.com/kikiutils/eslint-config/commit/99deb48))
+- **base:** Restore antfu's no-restricted-syntax disable for declaration files ([19bb39d](https://github.com/kikiutils/eslint-config/commit/19bb39d))
+- **types:** Satisfy exactOptionalPropertyTypes from tsconfigs 8.1.0 ([cf0bcb9](https://github.com/kikiutils/eslint-config/commit/cf0bcb9))
+- **base:** Turn off perfectionist/sort-variable-declarations, whose fix reorders initializers with side effects ([893c1ca](https://github.com/kikiutils/eslint-config/commit/893c1ca))
+- **base:** Drop the vi.stubEnv('TZ') test restriction, which only fails under --pool=threads and flags working tests under the default forks pool ([c161583](https://github.com/kikiutils/eslint-config/commit/c161583))
+
+### 📖 Documentation
+
+- **readme:** Trim to install, a minimal usage example and caveats ([196a40d](https://github.com/kikiutils/eslint-config/commit/196a40d))
+
+### 📦 Build
+
+- **tsdown:** Use a glob entry so every src file becomes a subpath export ([49bedc5](https://github.com/kikiutils/eslint-config/commit/49bedc5))
+
+### 🏡 Chore
+
+- Upgrade deps ([755f6ab](https://github.com/kikiutils/eslint-config/commit/755f6ab))
+- **package:** Prefill author ([3cf91e7](https://github.com/kikiutils/eslint-config/commit/3cf91e7))
+- Upgrade deps ([660a3a9](https://github.com/kikiutils/eslint-config/commit/660a3a9))
+- **package:** Fill in keywords ([9112d7e](https://github.com/kikiutils/eslint-config/commit/9112d7e))
+- Upgrade deps ([c2c5c00](https://github.com/kikiutils/eslint-config/commit/c2c5c00))
+
+### ✅ Tests
+
+- Cover syntax-only composables and plain-object Nuxt configs ([5d0cd65](https://github.com/kikiutils/eslint-config/commit/5d0cd65))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.4.0
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.3.0...v12.4.0)
