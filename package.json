@@ -9,7 +9,15 @@
     "type": "git",
     "url": "git+https://github.com/kikiutils/eslint-config.git"
   },
-  "keywords": [],
+  "keywords": [
+    "antfu",
+    "eslint",
+    "eslint-config",
+    "flat-config",
+    "nuxt",
+    "typescript",
+    "vue"
+  ],
   "sideEffects": false,
   "exports": {
     "./base": "./dist/base.js",
