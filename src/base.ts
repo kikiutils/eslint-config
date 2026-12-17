@@ -75,6 +75,12 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node', options:
             },
             settings: jsdocSettings,
         },
+        // Restores antfu's `.d.ts` disable, which the list above overrides; ambient CommonJS typings need `export =`.
+        {
+            name: 'kikiutils/dts',
+            files: ['**/*.d.?([cm])ts'],
+            rules: { 'no-restricted-syntax': 'off' },
+        },
         {
             ...typescriptConfig,
             name: 'kikiutils/typescript',

@@ -116,6 +116,15 @@ describe.concurrent('base eslint config factory', () => {
         ])('should allow %s', (input, { expect }) => {
             expect(verifyRuleIds(input, configs, 'fixture.ts')).toEqual([]);
         });
+
+        it.for([
+            'fixture.d.ts',
+            'fixture.d.mts',
+        ])('should allow CommonJS export assignments in %s', (filename, { expect }) => {
+            const input = 'declare module \'legacy\' {\n    function legacy(): void;\n    export = legacy;\n}\n';
+            expect(verifyRuleIds(input, configs, filename)).toEqual([]);
+            expect(verifyRuleIds(input, configs, 'fixture.ts')).toEqual(['no-restricted-syntax']);
+        });
     });
 
     describe('restricted test syntax', () => {
