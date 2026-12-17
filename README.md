@@ -18,11 +18,12 @@ pnpm add -D @antfu/eslint-config @kikiutils/eslint-config eslint ts-extras type-
 
 Keep `ts-extras` in `dependencies` instead when application code imports its helpers.
 
+<!-- Drop this section if the package has no optional peer dependencies. -->
 ## Optional Peer Dependencies
 
 | Package | Enables |
 | --- | --- |
-| `tailwindcss` | Tailwind CSS class checks in Vue templates |
+| `tailwindcss` | Tailwind CSS class checks in `createVueConfig()` |
 
 ## Usage
 
@@ -30,26 +31,17 @@ Keep `ts-extras` in `dependencies` instead when application code imports its hel
 // eslint.config.ts
 import { antfu } from '@antfu/eslint-config';
 import { createBaseConfigs } from '@kikiutils/eslint-config/base';
-import { createNuxtConfigs } from '@kikiutils/eslint-config/nuxt';
-import { createStyleFilesConfigs } from '@kikiutils/eslint-config/style';
-import { createVueConfig } from '@kikiutils/eslint-config/vue';
 
 export default antfu(
-    {
-        typescript: true,
-        vue: true,
-    },
+    { typescript: true },
     createBaseConfigs('node', { tsconfigRootDir: import.meta.dirname }),
-    createStyleFilesConfigs(),
-    createNuxtConfigs(),
-    createVueConfig('node', { tsconfigRootDir: import.meta.dirname }),
 );
 ```
 
-- Start with `createBaseConfigs()` and add the presets for Vue, Nuxt, or CSS/SCSS as needed.
-- `createNuxtConfigs()` detects a literal top-level `ssr: false` in the exported config in the working directory. Pass `{ ssr }` when your project computes the setting.
-- Type-aware checks use TypeScript's Project Service, so linted TypeScript and Vue files must belong to a discoverable `tsconfig.json`. Pass `tsconfigRootDir: import.meta.dirname`; the default is the working directory, which an editor sets to a nested package such as a workspace.
-- Install `@kikiutils/shared` v24 or later for the imports added by `kikiutils/prefer-enhanced-date`, or disable the rule.
+- Add the Vue, Nuxt, and CSS/SCSS presets from the other subpaths as needed. `createVueConfig()` relies on antfu's `vue: true` for the Vue parser.
+- Type-aware checks use TypeScript's Project Service, so linted TypeScript and Vue files must belong to a discoverable `tsconfig.json`. Pass `tsconfigRootDir: import.meta.dirname`; the default is the working directory, which an editor may set to a nested workspace package.
+- `createNuxtConfigs()` reads `ssr` only from a literal top-level `ssr: false` in `nuxt.config.*` in the working directory. Pass `{ ssr }` when your project computes the setting.
+- `kikiutils/prefer-enhanced-date` auto-fixes to imports from `@kikiutils/shared`; install it or disable the rule.
 
 ## License
 
