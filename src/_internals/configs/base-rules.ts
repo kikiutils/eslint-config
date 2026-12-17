@@ -101,6 +101,10 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
                 message: '`navigator.clipboard` is undefined outside secure contexts, and its writes may reject on denied permission or missing user activation. Use `copyTextToClipboard()` / `copyBlobToClipboard()` from `@kikiutils/shared/clipboard`, which catch failures and return whether the copy succeeded.',
                 selector: 'CallExpression[callee.property.name=/^write(?:Text)?$/][callee.object.property.name="clipboard"]:matches([callee.object.object.name="navigator"], [callee.object.object.property.name="navigator"])',
             },
+            {
+                message: 'A `Response` body can be sent only once, so a module-level instance throws `ERR_BODY_ALREADY_USED` when returned again. Use a factory that creates a new `Response` per call.',
+                selector: ':matches(Program, Program > ExportNamedDeclaration) > VariableDeclaration > VariableDeclarator > :matches(NewExpression[callee.name="Response"], CallExpression[callee.object.name="Response"][callee.property.name="json"])',
+            },
         ],
         'no-unassigned-vars': 'error',
         'no-unsafe-optional-chaining': 'error',
