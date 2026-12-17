@@ -209,10 +209,8 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             'error',
             basePerfectionistSortOptions,
         ],
-        'perfectionist/sort-variable-declarations': [
-            'error',
-            basePerfectionistSortOptions,
-        ],
+        // Its fix reorders initializers, which changes evaluation order when they have side effects.
+        'perfectionist/sort-variable-declarations': 'off',
         'preserve-caught-error': 'error',
         'promise/no-multiple-resolved': 'error',
         'promise/no-return-in-finally': 'error',
