@@ -43,8 +43,8 @@ importers:
         specifier: ^0.18.5
         version: 0.18.5
       '@kikiutils/tsconfigs':
-        specifier: ^8.1.0
-        version: 8.1.0(typescript@6.0.3)
+        specifier: ^8.1.1
+        version: 8.1.1(typescript@6.0.3)
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -375,8 +375,8 @@ packages:
       '@typescript-eslint/parser':
         optional: true
 
-  '@kikiutils/tsconfigs@8.1.0':
-    resolution: {integrity: sha512-d2fM0+2qNxykudQL4QcxDtr/CaQeqgsrfXaylo2FyDSMSXc8Gdobnx41TfreFe+W+vt7GcQJHZ5DfxDd8ZFwyQ==}
+  '@kikiutils/tsconfigs@8.1.1':
+    resolution: {integrity: sha512-XXZEkvznf9q15XVPhFeMwDBTK9do+k727LrNxfYTDrAlLdZPzlFq5ln5SNuobEVpw7ImYjmU/iMQlwz3/CapvQ==}
     engines: {node: '>=24.15.0'}
     peerDependencies:
       typescript: ^6.0.3
@@ -3025,7 +3025,7 @@ snapshots:
       '@stylistic/eslint-plugin': 5.10.0(eslint@10.17.0(jiti@2.7.0))
       '@typescript-eslint/parser': 8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
 
-  '@kikiutils/tsconfigs@8.1.0(typescript@6.0.3)':
+  '@kikiutils/tsconfigs@8.1.1(typescript@6.0.3)':
     dependencies:
       typescript: 6.0.3
 

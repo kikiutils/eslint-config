@@ -74,7 +74,7 @@
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
     "@arethetypeswrong/core": "^0.18.5",
-    "@kikiutils/tsconfigs": "^8.1.0",
+    "@kikiutils/tsconfigs": "^8.1.1",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "changelogen": "^0.6.2",
