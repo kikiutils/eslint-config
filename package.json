@@ -63,7 +63,7 @@
     }
   },
   "dependencies": {
-    "@kikiutils/eslint-plugin-vue": "^10.10.0",
+    "@kikiutils/eslint-plugin-vue": "^10.13.0",
     "@typescript-eslint/eslint-plugin": "^8.76.0",
     "eslint-plugin-better-tailwindcss": "^4.12.0",
     "eslint-plugin-format": "^2.0.1",
@@ -79,10 +79,10 @@
     "@vitest/coverage-v8": "^5.1.2",
     "changelogen": "^0.6.2",
     "eslint": "^10.17.0",
-    "knip": "^6.56.0",
+    "knip": "^6.57.0",
     "publint": "^0.3.25",
-    "ts-extras": "^3.0.0",
-    "tsdown": "^0.23.10",
+    "ts-extras": "^3.0.2",
+    "tsdown": "^0.23.11",
     "type-fest": "^6.0.3",
     "typescript": "^6.0.3",
     "unplugin-unused": "^0.6.0",
