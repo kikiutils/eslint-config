@@ -1,5 +1,22 @@
 # Changelog
 
+## v12.5.1
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.5.0...v12.5.1)
+
+### 🩹 Fixes
+
+- **nuxt:** Accept every route suffix Nitro reads in nitro-route-method-suffix ([8dc6c43](https://github.com/kikiutils/eslint-config/commit/8dc6c43))
+- **base:** Keep date-fns calls on Date subclasses such as TZDate in prefer-enhanced-date ([a57d405](https://github.com/kikiutils/eslint-config/commit/a57d405))
+
+### 🏡 Chore
+
+- Upgrade deps ([963dcff](https://github.com/kikiutils/eslint-config/commit/963dcff))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.5.0
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.4.0...v12.5.0)
