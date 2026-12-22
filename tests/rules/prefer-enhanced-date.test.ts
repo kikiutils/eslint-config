@@ -160,6 +160,8 @@ describe('prefer-enhanced-date', () => {
         'import { addDays } from \'date-fns\';\ndeclare const args: [Date, number];\naddDays(...args);',
         'import type { FormatOptions } from \'date-fns\';\nimport { zhTW } from \'date-fns/locale\';\nimport { format } from \'date-fns/fp\';\nformat(\'yyyy\')(a);',
         'import { formatISO, fromUnixTime, isValid, startOfDay } from \'date-fns\';\nisValid(a);\nformatISO(a);\nfromUnixTime(t, { in: tz });\n[a].map(startOfDay);',
+        'import { TZDate } from \'@date-fns/tz\';\nimport { startOfDay } from \'date-fns\';\nstartOfDay(new TZDate(t, \'Asia/Taipei\'));',
+        'import * as tz from \'@date-fns/tz\';\nimport { addDays, startOfDay } from \'date-fns\';\nstartOfDay(addDays(new tz.TZDate(t, \'Asia/Taipei\'), 1));',
     ])('should allow code without an EnhancedDate equivalent: %s', (input, { expect }) => {
         expect(verifyRuleIds(input, configs, 'fixture.ts')).toEqual([]);
     });
@@ -224,6 +226,41 @@ describe('prefer-enhanced-date', () => {
                 messages: [],
                 output: `${declarations}\n${output}\nexport {};\n`,
                 refixed: false,
+            });
+        });
+
+        // EnhancedDate works in the system time zone, so rewriting these would change the result.
+        describe('for a Date subclass with its own time zone', () => {
+            const zonedDeclarations = [
+                'import { addDays, format, isSameDay, parseISO, startOfDay } from \'date-fns\';',
+                'declare class TZDateMini extends Date { readonly timeZone: string }',
+                'declare class TZDate extends TZDateMini {}',
+                'declare const tz: (value: Date | number | string) => TZDate;',
+                'declare const maybeZoned: Date | TZDate;',
+                'declare const native: Date;',
+                'declare const zoned: TZDate;',
+            ].join('\n');
+
+            it.for([
+                'startOfDay(zoned);',
+                'startOfDay(maybeZoned);',
+                'startOfDay(addDays(zoned, 1));',
+                'isSameDay(zoned, native);',
+                'isSameDay(Date.now(), zoned);',
+                'startOfDay(native, { in: tz });',
+                'parseISO(\'2026-01-01\', { in: tz });',
+            ])('should leave date-fns calls that keep the time zone: %s', { timeout: 30_000 }, (code, { expect }) => {
+                const input = `${zonedDeclarations}\n${code}\nexport {};\n`;
+                expect(fixTwice(input, typedConfigs, getTypeAwareFixturePath('ts'))).toEqual({
+                    messages: [],
+                    output: input,
+                    refixed: false,
+                });
+            });
+
+            it('should still use the shared formatDate, which passes the date through', { timeout: 30_000 }, ({ expect }) => {
+                const { output } = fixTwice(`${zonedDeclarations}\nformat(zoned, 'p');\nexport {};\n`, typedConfigs, getTypeAwareFixturePath('ts'));
+                expect(output).toContain('\nformatDate(zoned, \'p\');\n');
             });
         });
     });

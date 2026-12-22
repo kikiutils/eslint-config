@@ -4,6 +4,11 @@ import type {
     Scope,
 } from 'eslint';
 import { objectEntries } from 'ts-extras';
+import type {
+    Type,
+    TypeChecker,
+    TypeReference,
+} from 'typescript';
 
 import type { ParserServices } from './utils';
 
@@ -109,6 +114,19 @@ function getDateFnsName(source: string, importedName: string): string | undefine
     return name === 'formatDate' ? 'format' : name;
 }
 
+// Any other subclass, such as `TZDate`, may calculate in a time zone of its own.
+function isForeignDate(checker: TypeChecker, type: Type): boolean {
+    if (type.isUnionOrIntersection()) return type.types.some((part) => isForeignDate(checker, part));
+    const target = (type as TypeReference).target ?? type;
+    if (isKnownDate(type) || !target.isClassOrInterface()) return false;
+    return checker.getBaseTypes(target).some((base) => base.getSymbol()?.getName() === 'Date' || isForeignDate(checker, base));
+}
+
+function isKnownDate(type: Type): boolean {
+    const name = type.getSymbol()?.getName();
+    return name === 'Date' || name === 'EnhancedDate';
+}
+
 function isTypeImport(node: unknown): boolean {
     return (node as { importKind?: string }).importKind === 'type';
 }
@@ -133,6 +151,20 @@ export const preferEnhancedDate: Rule.RuleModule = {
             // Value references skip type-only declarations; anything else declared as `Date` is not the global.
             const definitions = findVariable(sourceCode.getScope(node), 'Date')?.defs ?? [];
             return definitions.every((definition) => definition.type === 'ImportBinding' && isTypeImport(definition.parent));
+        }
+
+        function isKnownDateCreation(node: Rule.Node): boolean {
+            return node.type === 'NewExpression'
+              && node.callee.type === 'Identifier'
+              && (node.callee.name === 'EnhancedDate' || isNativeDate(node.callee as Rule.Node));
+        }
+
+        // date-fns calculates with the class of its date and returns the same class, unless the `in` option names another; EnhancedDate would replace either with the system time zone.
+        function usesForeignDate(node: Rule.Node): boolean {
+            if (checker && nodeMap && isForeignDate(checker, checker.getTypeAtLocation(nodeMap.get(node)))) return true;
+            if (node.type === 'NewExpression') return !isKnownDateCreation(node);
+            // Any argument: with a timestamp first, `isSameDay()` and the calendar differences take the class of the other date.
+            return node.type === 'CallExpression' && dateFnsCalls.has(node) && node.arguments.some((argument) => usesForeignDate(argument as Rule.Node));
         }
 
         const unresolved: Partial<Record<ProvidedName, boolean>> = {};
@@ -224,7 +256,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
             const staticMethod = staticMethods.get(name);
             if (staticMethod) {
                 // `fromUnixSeconds()` takes no options; `fromUnixTime()` options only pick the returned Date class.
-                if (name === 'fromUnixTime' && node.arguments.length > 1) return;
+                if ((name === 'fromUnixTime' && node.arguments.length > 1) || usesForeignDate(node)) return;
                 return {
                     edit: {
                         provides: 'EnhancedDate',
@@ -243,10 +275,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
             if (!target || !instanceMethods.has(name)) return;
             const inner = target.type === 'CallExpression' && dateFnsCalls.has(target) ? getPlan(target) : undefined;
             const innerEdit = inner?.returnsDate ? inner.edit : undefined;
-            const isNewDate = target.type === 'NewExpression'
-              && target.callee.type === 'Identifier'
-              && (target.callee.name === 'EnhancedDate' || isNativeDate(target.callee as Rule.Node));
-
+            const isNewDate = isKnownDateCreation(target);
             const isFresh = !!innerEdit || isNewDate;
             const isExisting = !isFresh && isEnhancedDate(target);
             const isWrapped = !isFresh && !isExisting;
@@ -267,6 +296,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 };
             }
 
+            if (usesForeignDate(node)) return;
             const [firstToken, lastToken] = getArgumentTokensWithParens(target, openParen);
             const targetText = sourceCode.text.slice(firstToken.range[0], lastToken.range[1]);
             const closeParen = sourceCode.getLastToken(node)!;
@@ -288,7 +318,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 receiver = sourceCode.text.slice(firstToken.range[0], target.range![0]) + innerEdit.text + sourceCode.text.slice(innerEdit.range[1], lastToken.range[1]);
                 // The outer fix now includes the inner edit. Reporting both would let their import insertions overlap.
                 delete inner!.edit;
-            } else if (isNewDate) {
+            } else if (target.type === 'NewExpression' && isNewDate) {
                 const callee = target.callee as Rule.Node;
                 receiver = `new EnhancedDate${sourceCode.text.slice(callee.range![1], target.range![1]) || '()'}`;
             } else if (isExisting) {
