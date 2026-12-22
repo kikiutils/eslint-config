@@ -22,7 +22,10 @@ import {
     createSyntaxConfigs,
     filterRules,
 } from '../utils/configs';
-import { verifyRuleIds } from '../utils/lint';
+import {
+    fixTwice,
+    verifyRuleIds,
+} from '../utils/lint';
 
 describe('nuxt configs', () => {
     let configs: TypedFlatConfigItem[];
@@ -160,6 +163,22 @@ describe('nuxt configs', () => {
             [],
         ],
         [
+            'server/routes/proxy.connect.ts',
+            [],
+        ],
+        [
+            'server/routes/debug.trace.ts',
+            [],
+        ],
+        [
+            'server/api/seed.post.dev.ts',
+            [],
+        ],
+        [
+            'server/api/seed.dev.ts',
+            ['kikiutils/nitro-route-method-suffix'],
+        ],
+        [
             'server/utils/format.ts',
             [],
         ],
@@ -169,6 +188,11 @@ describe('nuxt configs', () => {
         ],
     ] as const)('should require an HTTP method suffix on Nitro route files: %s', ([filename, expected], { expect }) => {
         expect(verifyRuleIds('export default 1;\n', configs, filename)).toEqual(expected);
+    });
+
+    it('should suggest the method before the environment suffix, the only order Nitro reads', ({ expect }) => {
+        const { messages } = fixTwice('export default 1;\n', configs, 'server/api/seed.dev.ts');
+        expect(messages[0]?.message).toContain('`seed.get.dev.ts`');
     });
 
     it.for([
