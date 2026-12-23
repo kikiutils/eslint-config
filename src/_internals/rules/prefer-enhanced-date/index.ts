@@ -1,7 +1,7 @@
+import { findVariable } from '@eslint-community/eslint-utils';
 import type {
     AST,
     Rule,
-    Scope,
 } from 'eslint';
 import { objectEntries } from 'ts-extras';
 import type {
@@ -10,7 +10,12 @@ import type {
     TypeReference,
 } from 'typescript';
 
-import type { ParserServices } from './utils';
+import type { ParserServices } from '../utils';
+
+import {
+    createDateMathAnalyzer,
+    receiverTypes,
+} from './date-math';
 
 type CallNode = Extract<Rule.Node, { type: 'CallExpression' }>;
 type ProvidedName = keyof typeof importSources;
@@ -88,21 +93,6 @@ const staticMethods = new Map<string, string>(objectEntries({
     startOfYesterday: 'startOfYesterday',
 }));
 
-const unparenthesizedReceiverTypes = new Set([
-    'CallExpression',
-    'Identifier',
-    'MemberExpression',
-    'NewExpression',
-    'ThisExpression',
-]);
-
-function findVariable(scope: Scope.Scope, name: string): Scope.Variable | undefined {
-    for (let current: null | Scope.Scope = scope; current; current = current.upper) {
-        const variable = current.set.get(name);
-        if (variable) return variable;
-    }
-}
-
 // `date-fns/fp` is curried and `date-fns/locale` has no date functions; `formatDate` is date-fns' alias of `format`.
 function getDateFnsName(source: string, importedName: string): string | undefined {
     let name = importedName;
@@ -135,15 +125,18 @@ export const preferEnhancedDate: Rule.RuleModule = {
     create(context) {
         const { sourceCode } = context;
         const services = sourceCode.parserServices as Partial<ParserServices> | undefined;
-        // Type information only finds receivers that already are EnhancedDate; files without it are still fixed.
+        // Optional: without types, receivers are always wrapped, and ambiguous arithmetic is skipped or reported without a fix.
         const checker = services?.program?.getTypeChecker();
         const nodeMap = services?.esTreeNodeToTSNodeMap;
         const dateFnsCalls = new Map<CallNode, string>();
         const plans = new Map<CallNode, Plan | undefined>();
 
+        function getType(node: Rule.Node): Type | undefined {
+            return checker && nodeMap && checker.getTypeAtLocation(nodeMap.get(node));
+        }
+
         function isEnhancedDate(node: Rule.Node): boolean {
-            if (!checker || !nodeMap) return false;
-            return checker.getTypeAtLocation(nodeMap.get(node)).getSymbol()?.getName() === 'EnhancedDate';
+            return getType(node)?.getSymbol()?.getName() === 'EnhancedDate';
         }
 
         function isNativeDate(node: Rule.Node): boolean {
@@ -159,9 +152,24 @@ export const preferEnhancedDate: Rule.RuleModule = {
               && (node.callee.name === 'EnhancedDate' || isNativeDate(node.callee as Rule.Node));
         }
 
+        const analyzeDateMath = createDateMathAnalyzer(
+            sourceCode,
+            {
+                getType,
+                isEnhancedDate,
+                isKnownDate: (node) => {
+                    const type = getType(node);
+                    return isKnownDateCreation(node) || (!!type && isKnownDate(type));
+                },
+                isKnownDateCreation,
+                isNativeDate,
+            },
+        );
+
         // date-fns calculates with the class of its date and returns the same class, unless the `in` option names another; EnhancedDate would replace either with the system time zone.
         function usesForeignDate(node: Rule.Node): boolean {
-            if (checker && nodeMap && isForeignDate(checker, checker.getTypeAtLocation(nodeMap.get(node)))) return true;
+            const type = getType(node);
+            if (checker && type && isForeignDate(checker, type)) return true;
             if (node.type === 'NewExpression') return !isKnownDateCreation(node);
             // Any argument: with a timestamp first, `isSameDay()` and the calendar differences take the class of the other date.
             return node.type === 'CallExpression' && dateFnsCalls.has(node) && node.arguments.some((argument) => usesForeignDate(argument as Rule.Node));
@@ -323,7 +331,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 receiver = `new EnhancedDate${sourceCode.text.slice(callee.range![1], target.range![1]) || '()'}`;
             } else if (isExisting) {
                 const isParenthesized = firstToken !== sourceCode.getFirstToken(target);
-                receiver = unparenthesizedReceiverTypes.has(target.type) || isParenthesized ? targetText : `(${targetText})`;
+                receiver = receiverTypes.has(target.type) || isParenthesized ? targetText : `(${targetText})`;
             }
 
             return {
@@ -418,6 +426,18 @@ export const preferEnhancedDate: Rule.RuleModule = {
                     }
                 }
             },
+            // Native `Date` creation is renamed first, so its arithmetic is reported in the next fix pass.
+            'NewExpression': (node) => {
+                if (node.callee.type !== 'Identifier' || node.callee.name !== 'EnhancedDate') return;
+                const math = analyzeDateMath(node);
+                if (!math) return;
+                context.report({
+                    data: { replacement: math.text },
+                    fix: math.isFixable ? (fixer) => fixer.replaceText(node, math.text) : null,
+                    messageId: math.isIncompleteEnd ? 'incompleteEnd' : 'dateMath',
+                    node,
+                });
+            },
             'Program:exit': () => {
                 // Outer calls can absorb inner edits regardless of the order of the date-fns imports.
                 for (const node of dateFnsCalls.keys()) getPlan(node);
@@ -435,12 +455,14 @@ export const preferEnhancedDate: Rule.RuleModule = {
         };
     },
     meta: {
-        docs: { description: 'Prefer `EnhancedDate` from `@kikiutils/shared` over native `Date` creation and the date-fns functions it wraps.' },
+        docs: { description: 'Prefer `EnhancedDate` from `@kikiutils/shared` over native `Date` creation, the date-fns functions it wraps and manual date arithmetic.' },
         fixable: 'code',
         messages: {
             date: 'Use `EnhancedDate` instead of `Date`: it is a drop-in subclass with chainable date-fns methods. Disable this line only where a plain `Date` is required.',
             dateCall: '`Date()` returns a string; use `new EnhancedDate().toString()` instead.',
             dateFns: 'Use `{{ replacement }}` instead of date-fns `{{ name }}()` to keep date handling on `EnhancedDate`.',
+            dateMath: 'Use `{{ replacement }}` instead of manual date arithmetic. For calendar days, use `addDays()` or `subDays()`: they keep the local time across DST changes, unlike multiples of 24 hours.',
+            incompleteEnd: 'This end of day leaves out its last moments. Use `{{ replacement }}`, which ends at 23:59:59.999.',
         },
         schema: [],
         type: 'suggestion',

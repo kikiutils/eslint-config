@@ -63,6 +63,7 @@
     }
   },
   "dependencies": {
+    "@eslint-community/eslint-utils": "^4.10.1",
     "@kikiutils/eslint-plugin-vue": "^10.13.0",
     "@typescript-eslint/eslint-plugin": "^8.76.0",
     "eslint-plugin-better-tailwindcss": "^4.12.0",

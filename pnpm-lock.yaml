@@ -11,6 +11,9 @@ importers:
 
   .:
     dependencies:
+      '@eslint-community/eslint-utils':
+        specifier: ^4.10.1
+        version: 4.10.1(eslint@10.17.0(jiti@2.7.0))
       '@kikiutils/eslint-plugin-vue':
         specifier: ^10.13.0
         version: 10.13.0(@stylistic/eslint-plugin@5.10.0(eslint@10.17.0(jiti@2.7.0)))(@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(vue-eslint-parser@10.5.1(eslint@10.17.0(jiti@2.7.0)))

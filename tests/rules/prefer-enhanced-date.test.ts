@@ -166,6 +166,110 @@ describe('prefer-enhanced-date', () => {
         expect(verifyRuleIds(input, configs, 'fixture.ts')).toEqual([]);
     });
 
+    it.for([
+        [
+            'new Date(Date.now() - n * 60 * 1000);',
+            'new EnhancedDate().subMinutes(n);',
+        ],
+        [
+            'const dayMs = 24 * 60 * 60 * 1000;\nnew EnhancedDate(Date.now() - days * dayMs - i * 1000);',
+            'const dayMs = 24 * 60 * 60 * 1000;\nnew EnhancedDate().subHours(days * 24).subSeconds(i);',
+        ],
+        [
+            'const REFRESH_INTERVAL_MS = 60_000;\nnew EnhancedDate(Date.now() + n * REFRESH_INTERVAL_MS);',
+            'const REFRESH_INTERVAL_MS = 60_000;\nnew EnhancedDate().addMilliseconds(n * REFRESH_INTERVAL_MS);',
+        ],
+        [
+            'const hours = 5;\nnew EnhancedDate(Date.now() + hours * 3600 * 1000);',
+            'const hours = 5;\nnew EnhancedDate().addHours(hours);',
+        ],
+        [
+            'new EnhancedDate(1420070400000 + Number(id >> 22n));',
+            'new EnhancedDate(1420070400000).addMilliseconds(Number(id >> 22n));',
+        ],
+        [
+            'new EnhancedDate((payload.exp ?? fallback) * 1000);',
+            'EnhancedDate.fromUnixSeconds(payload.exp ?? fallback);',
+        ],
+        [
+            'new EnhancedDate(clock.getTime() + 1500);',
+            'new EnhancedDate(clock.getTime()).addMilliseconds(1500);',
+        ],
+        [
+            'new EnhancedDate(d.getFullYear(), d.getMonth(), d.getDate() + 1, 23, 59, 59, 999);',
+            'new EnhancedDate(d).startOfDay().addDays(1).endOfDay();',
+        ],
+        [
+            'new EnhancedDate(d.getFullYear(), d.getMonth(), d.getDate());',
+            'new EnhancedDate(d).startOfDay();',
+        ],
+        [
+            'new EnhancedDate(d.getFullYear(), d.getMonth() + 1, 0);',
+            'new EnhancedDate(d).endOfMonth().startOfDay();',
+        ],
+        [
+            'new EnhancedDate(d.getFullYear(), d.getMonth() - 1, 1);',
+            'new EnhancedDate(d).subMonths(1).startOfMonth();',
+        ],
+        [
+            'new EnhancedDate(new EnhancedDate(s).getTime() - 3_600_000);',
+            'new EnhancedDate(s).subHours(1);',
+        ],
+        [
+            'const now = Date.now();\nnew EnhancedDate(now + 90_000);',
+            'const now = Date.now();\nnew EnhancedDate(now).addSeconds(90);',
+        ],
+        [
+            'new EnhancedDate(d.getFullYear(), d.getMonth() - i, 0, 23, 59, 59, 999);',
+            'new EnhancedDate(d).subMonths(i).subMonths(1).endOfMonth();',
+        ],
+    ] as const)('should replace manual date arithmetic: %s', ([input, output], { expect }) => {
+        const enhancedInput = `${enhancedDateImport}\n${input}`;
+        expect(fixTwice(enhancedInput, configs, 'fixture.ts')).toEqual({
+            messages: [],
+            output: `${enhancedDateImport}\n${output}`,
+            refixed: false,
+        });
+    });
+
+    it.for([
+        'new EnhancedDate(Date.now() + 1000 /* clock skew */);',
+        'new EnhancedDate(readSeconds() * 1000 + Date.now());',
+        'new EnhancedDate(numericString - 5 * 60 * 1000);',
+        'new EnhancedDate(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() || 7) + 1);',
+        'async () => new EnhancedDate(d.getTime() - await ttl * 1000);',
+    ])('should report date arithmetic without fixing when a fix would change the result, lose a comment or read worse: %s', (input, { expect }) => {
+        const { messages, output } = fixTwice(input, configs, 'fixture.ts');
+        expect(messages.map((message) => message.ruleId)).toEqual([ruleId]);
+        expect(output).toBe(input);
+    });
+
+    it('should report an end of day without its last moments, which a fix would add', ({ expect }) => {
+        const input = 'new EnhancedDate(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59);';
+        const { messages, output } = fixTwice(input, configs, 'fixture.ts');
+        expect(messages.map((message) => message.messageId)).toEqual(['incompleteEnd']);
+        expect(output).toBe(input);
+    });
+
+    it.for([
+        'const startedAt = Date.now();\nnew EnhancedDate(Date.now() - startedAt);',
+        'new EnhancedDate(Date.now() - job.startedAt);',
+        'function f() { const now = now - 1000; return new EnhancedDate(t - now); }',
+        'new EnhancedDate(endMs - startMs + 1000);',
+        'new EnhancedDate((endUnix - startUnix) * 1000);',
+        'new EnhancedDate(Math.floor((end - start) / 1000) * 1000);',
+        'new EnhancedDate(seconds % 3600 * 1000);',
+        'new EnhancedDate(new EnhancedDate() + 1000);',
+        'new EnhancedDate(day + \'T00:00:00Z\');',
+        'new EnhancedDate(unknown + 1000);',
+        'new EnhancedDate(d.getFullYear(), d.getMonth() + 1, d.getDate());',
+        'new EnhancedDate(start.getFullYear(), end.getMonth(), 1);',
+        'new EnhancedDate(d.getUTCFullYear(), d.getUTCMonth(), 1);',
+        'new EnhancedDate(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, seconds);',
+    ])('should allow elapsed times, strings and dates without an equivalent method: %s', (input, { expect }) => {
+        expect(verifyRuleIds(input, configs, 'fixture.ts')).toEqual([]);
+    });
+
     it('should wrap a nested date-fns call that cannot be fixed', ({ expect }) => {
         const input = 'import { addDays, startOfDay } from \'date-fns\';\nasync function f() { return startOfDay(addDays(d, await n)); }';
         const { messages, output } = fixTwice(input, configs, 'fixture.ts');
@@ -181,6 +285,8 @@ describe('prefer-enhanced-date', () => {
             'declare const enhanced: EnhancedDate;',
             'declare const maybe: EnhancedDate | undefined;',
             'declare const native: Date;',
+            'declare const ttlSeconds: number;',
+            'declare enum Unit { Hour = 3600000 }',
         ].join('\n');
 
         beforeAll(async () => {
@@ -220,7 +326,27 @@ describe('prefer-enhanced-date', () => {
                 'addDays(native, 1);',
                 'new EnhancedDate(native).addDays(1);',
             ],
-        ] as const)('should call methods on an existing EnhancedDate without wrapping it: %s', { timeout: 30_000 }, ([input, output], { expect }) => {
+            [
+                'new EnhancedDate(enhanced.getTime() - ttlSeconds * 1000);',
+                'enhanced.subSeconds(ttlSeconds);',
+            ],
+            [
+                'new EnhancedDate((maybe ?? enhanced).getTime() + 2 * Unit.Hour);',
+                '(maybe ?? enhanced).addHours(2);',
+            ],
+            [
+                'new EnhancedDate(native.getTime() + ttlSeconds % 60 * 1000);',
+                'new EnhancedDate(native).addSeconds(ttlSeconds % 60);',
+            ],
+            [
+                'new EnhancedDate(90_000 + ttlSeconds);',
+                'new EnhancedDate(ttlSeconds).addSeconds(90);',
+            ],
+            [
+                'new EnhancedDate(enhanced.getFullYear(), enhanced.getMonth(), enhanced.getDate() - enhanced.getDay());',
+                'enhanced.startOfDay().subDays(enhanced.getDay()).startOfDay();',
+            ],
+        ] as const)('should use types to choose the receiver: %s', { timeout: 30_000 }, ([input, output], { expect }) => {
             const result = fixTwice(`${declarations}\n${input}\nexport {};\n`, typedConfigs, getTypeAwareFixturePath('ts'));
             expect(result).toEqual({
                 messages: [],
