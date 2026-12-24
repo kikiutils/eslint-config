@@ -8,6 +8,7 @@ import type {
 import { objectEntries } from 'ts-extras';
 import ts from 'typescript';
 import type {
+    Expression,
     Type,
     TypeChecker,
     TypeReference,
@@ -146,8 +147,11 @@ export const preferEnhancedDate: Rule.RuleModule = {
             return checker && nodeMap && checker.getTypeAtLocation(nodeMap.get(node));
         }
 
+        // A property may hold a plain Date despite its type: by default, vue-tsc does not check what a component's `v-model` writes to a ref.
         function isEnhancedDate(node: Rule.Node): boolean {
-            return getType(node)?.getSymbol()?.getName() === 'EnhancedDate';
+            let value = node;
+            while (/^(?:Chain|TSAs|TSNonNull|TSSatisfies)Expression$/.test(value.type)) value = (value as unknown as { expression: Rule.Node }).expression;
+            return /^(?:Call|New)Expression$|^Identifier$/.test(value.type) && getType(node)?.getSymbol()?.getName() === 'EnhancedDate';
         }
 
         function isNativeDate(node: Rule.Node): boolean {
@@ -268,7 +272,35 @@ export const preferEnhancedDate: Rule.RuleModule = {
             ].some((candidate) => candidate.getProperty('startOfDay'));
         }
 
-        function withProvided(node: Rule.Node, fixer: Rule.RuleFixer, name: ProvidedName, fix: Rule.Fix) {
+        // `ref(new EnhancedDate())` would narrow an inferred `Ref<Date>`, although components and other code still write plain dates to it.
+        function keepRefType(node: Rule.Node, fixer: Rule.RuleFixer): Rule.Fix[] {
+            // In a JavaScript `<script>`, `ref<Date>(…)` would parse as comparisons.
+            if (!checker || !nodeMap || (context.filename.endsWith('.vue') && !/<script\b[^>]*\slang=["']tsx?["']/.test(sourceCode.text))) return [];
+            let value = node;
+            let call = value.parent;
+            while (call?.type === 'CallExpression' && dateFnsCalls.has(call) && call.arguments[0] === value) {
+                value = call;
+                call = value.parent;
+            }
+
+            if (
+                call?.type !== 'CallExpression'
+                || call.arguments[0] !== value
+                || call.callee.type !== 'Identifier'
+                || !/^(?:ref|shallowRef)$/.test(call.callee.name)
+                || (call as { typeArguments?: unknown }).typeArguments
+            ) return [];
+
+            const location = nodeMap.get(call) as Expression;
+            const property = checker.getTypeAtLocation(location).getProperty('value');
+            const isInferredDate = !!property
+              && !checker.getContextualType(location)
+              && checker.getTypeOfSymbolAtLocation(property, location).getSymbol()?.getName() === 'Date';
+
+            return isInferredDate ? [fixer.insertTextAfter(call.callee, '<Date>')] : [];
+        }
+
+        function withProvided(node: Rule.Node, fixer: Rule.RuleFixer, name: ProvidedName, fix: Rule.Fix[]) {
             if (name === 'EnhancedDate' && isUnrelatedEnhancedDate(node)) return null;
             const variable = findVariable(sourceCode.getScope(node), name);
             if (variable) {
@@ -282,7 +314,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
             // Configs often parse CommonJS files as modules, so the extension decides as well.
             if (sourceCode.ast.sourceType !== 'module' || /\.c[jt]s$/.test(context.filename)) return null;
             return [
-                fix,
+                ...fix,
                 imports[name] ??= createImport(fixer, name),
             ];
         }
@@ -412,7 +444,11 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 },
                 fix: edit
                     ? (fixer) => {
-                        const fix = fixer.replaceTextRange(edit.range, edit.text);
+                        const fix = [
+                            fixer.replaceTextRange(edit.range, edit.text),
+                            ...keepRefType(node, fixer),
+                        ];
+
                         return edit.provides ? withProvided(node, fixer, edit.provides, fix) : fix;
                     }
                     : null,
@@ -436,7 +472,15 @@ export const preferEnhancedDate: Rule.RuleModule = {
             // EnhancedDate inherits the static Date methods, so rewriting those calls would only add an import.
             if (!isCallee) return;
             context.report({
-                fix: (fixer) => withProvided(parent, fixer, 'EnhancedDate', fixer.replaceText(identifier, 'EnhancedDate')),
+                fix: (fixer) => withProvided(
+                    parent,
+                    fixer,
+                    'EnhancedDate',
+                    [
+                        fixer.replaceText(identifier, 'EnhancedDate'),
+                        ...keepRefType(parent, fixer),
+                    ],
+                ),
                 messageId: 'date',
                 node: parent,
             });

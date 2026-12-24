@@ -283,6 +283,7 @@ describe('prefer-enhanced-date', () => {
             'import { addDays, format, isAfter, startOfDay } from \'date-fns\';',
             'declare class EnhancedDate extends Date { format(pattern?: string): string; isAfter(other: Date): boolean; addDays(amount: number): EnhancedDate; startOfDay(): EnhancedDate }',
             'declare const enhanced: EnhancedDate;',
+            'declare const holder: { date: EnhancedDate; maybe?: EnhancedDate };',
             'declare const maybe: EnhancedDate | undefined;',
             'declare const native: Date;',
             'declare const ttlSeconds: number;',
@@ -300,11 +301,11 @@ describe('prefer-enhanced-date', () => {
             ],
             [
                 'addDays(maybe ?? enhanced, 1);',
-                '(maybe ?? enhanced).addDays(1);',
+                'new EnhancedDate(maybe ?? enhanced).addDays(1);',
             ],
             [
-                'addDays((maybe ?? enhanced) as EnhancedDate, 1);',
-                '((maybe ?? enhanced) as EnhancedDate).addDays(1);',
+                'addDays(enhanced as EnhancedDate, 1);',
+                '(enhanced as EnhancedDate).addDays(1);',
             ],
             [
                 'startOfDay(addDays(enhanced, 1));',
@@ -332,7 +333,7 @@ describe('prefer-enhanced-date', () => {
             ],
             [
                 'new EnhancedDate((maybe ?? enhanced).getTime() + 2 * Unit.Hour);',
-                '(maybe ?? enhanced).addHours(2);',
+                'new EnhancedDate(maybe ?? enhanced).addHours(2);',
             ],
             [
                 'new EnhancedDate(native.getTime() + ttlSeconds % 60 * 1000);',
@@ -346,6 +347,26 @@ describe('prefer-enhanced-date', () => {
                 'new EnhancedDate(enhanced.getFullYear(), enhanced.getMonth(), enhanced.getDate() - enhanced.getDay());',
                 'enhanced.startOfDay().subDays(enhanced.getDay()).startOfDay();',
             ],
+            [
+                'startOfDay(holder.date);',
+                'new EnhancedDate(holder.date).startOfDay();',
+            ],
+            [
+                'startOfDay(holder.maybe!);',
+                'new EnhancedDate(holder.maybe!).startOfDay();',
+            ],
+            [
+                'new EnhancedDate(holder.date.getTime() + 2 * Unit.Hour);',
+                'new EnhancedDate(holder.date).addHours(2);',
+            ],
+            [
+                'startOfDay(holder.date as EnhancedDate);',
+                'new EnhancedDate(holder.date as EnhancedDate).startOfDay();',
+            ],
+            [
+                'startOfDay(holder.maybe ?? enhanced);',
+                'new EnhancedDate(holder.maybe ?? enhanced).startOfDay();',
+            ],
         ] as const)('should use types to choose the receiver: %s', { timeout: 30_000 }, ([input, output], { expect }) => {
             const result = fixTwice(`${declarations}\n${input}\nexport {};\n`, typedConfigs, getTypeAwareFixturePath('ts'));
             expect(result).toEqual({
@@ -353,6 +374,83 @@ describe('prefer-enhanced-date', () => {
                 output: `${declarations}\n${output}\nexport {};\n`,
                 refixed: false,
             });
+        });
+
+        // By default, vue-tsc does not check what a component's `v-model` writes, so the ref must keep accepting plain dates.
+        it.for([
+            [
+                'const a = ref(new Date());\nstartOfDay(a.value);',
+                'const a = ref<Date>(new EnhancedDate());\nnew EnhancedDate(a.value).startOfDay();',
+            ],
+            [
+                'const a = shallowRef(new Date(0));',
+                'const a = shallowRef<Date>(new EnhancedDate(0));',
+            ],
+            [
+                'const a = ref(startOfDay(new Date()));',
+                'const a = ref<Date>(new EnhancedDate().startOfDay());',
+            ],
+            [
+                'const a = ref(parseISO(\'2026-01-01\'));',
+                'const a = ref<Date>(EnhancedDate.fromISO(\'2026-01-01\'));',
+            ],
+            [
+                'const a = ref<Date>(new Date());',
+                'const a = ref<Date>(new EnhancedDate());',
+            ],
+            [
+                'const a = ref<Date | null>(new Date());',
+                'const a = ref<Date | null>(new EnhancedDate());',
+            ],
+            [
+                'const a: Ref<Date | null> = ref(new Date());',
+                'const a: Ref<Date | null> = ref(new EnhancedDate());',
+            ],
+            [
+                'const a = ref(new Date().getTime());',
+                'const a = ref(new EnhancedDate().getTime());',
+            ],
+            [
+                'const a = ref(getTime(new Date()));',
+                'const a = ref(getTime(new EnhancedDate()));',
+            ],
+            [
+                'const a = toRaw(new Date());',
+                'const a = toRaw(new EnhancedDate());',
+            ],
+        ] as const)('should keep the type of a ref: %s', { timeout: 30_000 }, ([input, output], { expect }) => {
+            const declarations = [
+                'import { getTime, parseISO, startOfDay } from \'date-fns\';',
+                'import { ref, shallowRef, toRaw } from \'vue\';',
+                'import type { Ref } from \'vue\';',
+                'declare class EnhancedDate extends Date { static fromISO(value: string): EnhancedDate; startOfDay(): EnhancedDate }',
+            ].join('\n');
+
+            expect(fixTwice(`${declarations}\n${input}\nexport {};\n`, typedConfigs, getTypeAwareFixturePath('ts'))).toEqual({
+                messages: [],
+                output: `${declarations}\n${output}\nexport {};\n`,
+                refixed: false,
+            });
+        });
+
+        it.for([
+            [
+                '<script setup lang="ts">',
+                'ref<Date>(new EnhancedDate())',
+            ],
+            [
+                '<script setup>',
+                'ref(new EnhancedDate())',
+            ],
+        ] as const)('should add type arguments only to TypeScript: %s', { timeout: 30_000 }, ([tag, expected], { expect }) => {
+            const { output } = fixTwice(`${tag}\nimport { ref } from 'vue';\nconst a = ref(new Date());\n</script>\n`, typedConfigs, getTypeAwareFixturePath('vue'));
+            expect(output).toContain(`\nconst a = ${expected};\n`);
+        });
+
+        it('should keep the type of a ref when the inner date is fixed first', { timeout: 30_000 }, ({ expect }) => {
+            const code = 'import { startOfDay } from \'date-fns\';\nimport { ref } from \'vue\';\nconst a = ref(startOfDay(new Date()));\nexport {};\n';
+            const { output } = fixTwice(code, typedConfigs, getTypeAwareFixturePath('ts'));
+            expect(output).toContain('\nconst a = ref<Date>(new EnhancedDate().startOfDay());\n');
         });
 
         it.for([

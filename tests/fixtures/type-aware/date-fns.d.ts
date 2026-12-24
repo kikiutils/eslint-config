@@ -5,6 +5,7 @@ declare module 'date-fns' {
 
     export function addDays<DateType extends Date, ResultDate extends Date = DateType>(date: DateArg<DateType>, amount: number, options?: ContextOptions<ResultDate>): ResultDate;
     export function format(date: DateArg<Date>, pattern: string): string;
+    export function getTime(date: DateArg<Date>): number;
     export function isAfter(date: DateArg<Date>, other: DateArg<Date>): boolean;
     export function isSameDay(date: DateArg<Date>, other: DateArg<Date>): boolean;
     export function parseISO<DateType extends Date = Date>(value: string, options?: ContextOptions<DateType>): DateType;

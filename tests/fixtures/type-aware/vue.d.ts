@@ -51,6 +51,7 @@ declare module '@vue/reactivity' {
     export function ref<T>(value: T): [T] extends [Ref] ? IfAny<T, Ref<T>, T> : Ref<UnwrapRef<T>, T | UnwrapRef<T>>;
     export function ref<T = any>(): Ref<T | undefined>;
     export function shallowReactive<T extends object>(target: T): ShallowReactive<T>;
+    export function shallowRef<T>(value: T): Ref extends T ? T extends Ref ? IfAny<T, ShallowRef<T>, T> : ShallowRef<T> : ShallowRef<T>;
     export function toRaw<T>(observed: T): T;
     export function toRefs<T extends object>(object: T): ToRefs<T>;
 }
