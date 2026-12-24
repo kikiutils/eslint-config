@@ -10,7 +10,6 @@ import { noReactiveComposableReturn } from './no-reactive-composable-return';
 import { noReactiveDestructure } from './no-reactive-destructure';
 import { noSilentCatch } from './no-silent-catch';
 import { noThenableZodRefinement } from './no-thenable-zod-refinement';
-import { noWrappedComment } from './no-wrapped-comment';
 import { preferEnhancedDate } from './prefer-enhanced-date';
 import { promiseFunctionAsync } from './promise-function-async';
 import { statementPadding } from './statement-padding';
@@ -40,7 +39,6 @@ export const kikiutilsPlugin = {
         'no-restricted-test-syntax': noRestrictedSyntax,
         'no-silent-catch': noSilentCatch,
         'no-thenable-zod-refinement': noThenableZodRefinement,
-        'no-wrapped-comment': noWrappedComment,
         'prefer-enhanced-date': preferEnhancedDate,
         'promise-function-async': promiseFunctionAsync,
         'statement-padding': statementPadding,
