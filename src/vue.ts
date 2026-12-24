@@ -57,6 +57,7 @@ export async function createVueConfig(environment: 'bun' | 'node' = 'node', opti
             'better-tailwindcss/no-deprecated-classes': 'warn',
             'better-tailwindcss/no-duplicate-classes': 'error',
             'better-tailwindcss/no-unnecessary-whitespace': 'error',
+            'kikiutils/no-duplicate-template-refs': 'error',
             // Keeps antfu's Vue setting, which the spread node rules above would re-enable.
             'node/prefer-global/process': 'off',
             // vue-tsc resolves template refs and .vue imports that typescript-eslint sees as unsafe.
