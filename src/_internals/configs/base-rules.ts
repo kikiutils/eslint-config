@@ -101,6 +101,11 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
                 selector: 'CallExpression[callee.property.name=/^write(?:Text)?$/][callee.object.property.name="clipboard"]:matches([callee.object.object.name="navigator"], [callee.object.object.property.name="navigator"])',
             },
             {
+                message: '`copy()` from `useClipboard()` resolves, and may even set `copied` to `true`, when nothing was copied. Use `await copyTextToClipboard(text)` from `@kikiutils/shared/clipboard` and show success only when it returns `true`. For temporary feedback, declare `const copied = refAutoReset(false, 1500)` from VueUse, keeping any `copiedDuring` as the duration, and set `copied.value` to that result.',
+                // The `read` option is for reading the clipboard, which the shared helpers do not cover.
+                selector: 'CallExpression[callee.name="useClipboard"]:not(:has(Property[key.name="read"]))',
+            },
+            {
                 message: 'A `Response` body can be sent only once, so a module-level instance throws `ERR_BODY_ALREADY_USED` when returned again. Use a factory that creates a new `Response` per call.',
                 selector: ':matches(Program, Program > ExportNamedDeclaration) > VariableDeclaration > VariableDeclarator > :matches(NewExpression[callee.name="Response"], CallExpression[callee.object.name="Response"][callee.property.name="json"])',
             },

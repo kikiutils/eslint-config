@@ -86,6 +86,14 @@ describe.concurrent('base eslint config factory', () => {
                 'no-restricted-syntax',
             ],
             [
+                'const { copied, copy } = useClipboard({ legacy: true });',
+                'no-restricted-syntax',
+            ],
+            [
+                'const clipboard = useClipboard();',
+                'no-restricted-syntax',
+            ],
+            [
                 'const notFound = new Response(\'Not Found\', { status: 404 });',
                 'no-restricted-syntax',
             ],
@@ -121,6 +129,7 @@ describe.concurrent('base eslint config factory', () => {
             'try { run(); } catch { /* The fallback below covers it. */ }',
             'import { x } from \'./_internals/x\'; x();',
             'if (typeof navigator.clipboard?.writeText === \'function\') await navigator.clipboard.readText();',
+            'const { text } = useClipboard({ read: true });',
             'export const createNotFound = () => new Response(\'Not Found\', { status: 404 });',
             'export function handle() { const ok = Response.json({ ok: true }); return ok; }',
         ])('should allow %s', (input, { expect }) => {
