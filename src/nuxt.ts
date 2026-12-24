@@ -51,6 +51,10 @@ export function createNuxtConfigs({ ssr = !isSsrDisabled() }: { ssr?: boolean } 
             message: 'Do not redirect with a top-level `await navigateTo()` in setup: under KeepAlive it interrupts a pending Suspense and leaves the page stuck. Use `definePageMeta({ redirect })` or a route middleware.',
             selector: 'Program > ExpressionStatement > AwaitExpression > CallExpression[callee.name="navigateTo"]',
         },
+        {
+            message: '`crypto.randomUUID()` is undefined on plain `http://` pages other than localhost, such as a site opened by LAN IP, so the call throws. If the value must be a UUID, use `v4()` from `uuid`; otherwise use `nanoid()` from `nanoid`. Check what the receiver accepts first: a backend may reject anything but a UUID. In server-only code, import `randomUUID` from `node:crypto`.',
+            selector: 'CallExpression[callee.property.name="randomUUID"]:matches([callee.object.name="crypto"], [callee.object.property.name="crypto"])',
+        },
         ...hasSeoUtils()
             ? [
                 {

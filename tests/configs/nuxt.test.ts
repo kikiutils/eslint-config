@@ -70,6 +70,18 @@ describe('nuxt configs', () => {
             'async function logout() { await navigateTo(\'/login\'); }',
             [],
         ],
+        [
+            'const requestKey = crypto.randomUUID();',
+            ['kikiutils/no-restricted-nuxt-syntax'],
+        ],
+        [
+            'const callbackId = globalThis.crypto?.randomUUID?.() ?? String(Date.now());',
+            ['kikiutils/no-restricted-nuxt-syntax'],
+        ],
+        [
+            'const bytes = crypto.getRandomValues(new Uint8Array(16));',
+            [],
+        ],
     ] as const)('should apply setup restrictions to %s', ([code, expected], { expect }) => {
         const input = `<script setup lang="ts">\n${code}\n</script>\n`;
         expect(verifyRuleIds(input, configs, 'fixture.vue')).toEqual(expected);
@@ -108,6 +120,11 @@ describe('nuxt configs', () => {
     ] as const)('should keep every restriction and forbid html lang in pages: %s', ([code, expected], { expect }) => {
         const input = `<script setup lang="ts">\n${code}\n</script>\n`;
         expect(verifyRuleIds(input, configs, 'app/pages/index.vue')).toEqual(expected);
+    });
+
+    it('should allow randomUUID from node:crypto', ({ expect }) => {
+        const input = 'import { randomUUID } from \'node:crypto\';\nexport const createLockOwner = () => randomUUID();';
+        expect(verifyRuleIds(input, configs, 'server/utils/lock.ts')).toEqual([]);
     });
 
     it('should allow html lang outside pages', ({ expect }) => {
