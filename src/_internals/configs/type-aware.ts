@@ -52,7 +52,11 @@ export function createTypeAwareConfig({ tsconfigRootDir = process.cwd() }: TypeA
             'ts/no-for-in-array': 'error',
             'ts/no-implied-eval': 'error',
             'ts/no-misused-promises': 'error',
-            'ts/no-misused-spread': 'error',
+            // Reports on strings only led to `Array.from(text)`, which splits emoji the same way.
+            'ts/no-misused-spread': [
+                'error',
+                { allow: ['string'] },
+            ],
             'ts/no-redundant-type-constituents': 'error',
             'ts/no-unnecessary-boolean-literal-compare': 'error',
             'ts/no-unnecessary-template-expression': 'error',
