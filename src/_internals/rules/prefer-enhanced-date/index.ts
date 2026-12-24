@@ -1,9 +1,12 @@
+import { relative } from 'node:path';
+
 import { findVariable } from '@eslint-community/eslint-utils';
 import type {
     AST,
     Rule,
 } from 'eslint';
 import { objectEntries } from 'ts-extras';
+import ts from 'typescript';
 import type {
     Type,
     TypeChecker,
@@ -19,6 +22,11 @@ import {
 
 type CallNode = Extract<Rule.Node, { type: 'CallExpression' }>;
 type ProvidedName = keyof typeof importSources;
+
+interface AutoImport {
+    source: string;
+    type: Type;
+}
 
 interface CallPrefixEdit {
     provides?: ProvidedName | undefined;
@@ -92,6 +100,9 @@ const staticMethods = new Map<string, string>(objectEntries({
     startOfTomorrow: 'startOfTomorrow',
     startOfYesterday: 'startOfYesterday',
 }));
+
+// Nuxt transforms `app/`, and Nitro `server/`. The app's TypeScript program also declares auto-imports for service workers, unit tests and layers' `shared/`, which run without that transform.
+const autoImportFilePattern = /(?:^|[/\\])(?:app|server)[/\\](?!(?:.*[/\\])?service-worker[/\\]|.*\.(?:spec|test)\.)/;
 
 // `date-fns/fp` is curried and `date-fns/locale` has no date functions; `formatDate` is date-fns' alias of `format`.
 function getDateFnsName(source: string, importedName: string): string | undefined {
@@ -177,6 +188,30 @@ export const preferEnhancedDate: Rule.RuleModule = {
 
         const unresolved: Partial<Record<ProvidedName, boolean>> = {};
         const imports: Partial<Record<ProvidedName, Rule.Fix>> = {};
+        const autoImports = new Map<ProvidedName, AutoImport | undefined>();
+
+        // Nuxt and Nitro declare each auto-import as a global `const name: typeof import('source').name`; the project may provide its own `formatDate` that way.
+        function getAutoImport(node: Rule.Node, name: ProvidedName): AutoImport | undefined {
+            if (!checker || !nodeMap) return;
+            if (!autoImports.has(name)) {
+                const location = nodeMap.get(node);
+                const symbol = checker.getSymbolsInScope(location, ts.SymbolFlags.Value).find((candidate) => candidate.name === name);
+                const declaration = symbol?.valueDeclaration;
+                const typeNode = declaration && ts.isVariableDeclaration(declaration) ? declaration.type : undefined;
+                const source = typeNode && ts.isImportTypeNode(typeNode) && ts.isLiteralTypeNode(typeNode.argument) ? typeNode.argument.literal : undefined;
+                autoImports.set(
+                    name,
+                    source && ts.isStringLiteral(source)
+                        ? {
+                            source: source.text,
+                            type: checker.getTypeOfSymbolAtLocation(symbol!, location),
+                        }
+                        : undefined,
+                );
+            }
+
+            return autoImports.get(name);
+        }
 
         // Nuxt auto-imports can appear as unresolved references during linting.
         function hasUnresolvedReference(name: ProvidedName): boolean {
@@ -212,12 +247,29 @@ export const preferEnhancedDate: Rule.RuleModule = {
         // Another local, date-fns, global or auto-imported `formatDate` may take other arguments, so those files keep the wrapper.
         function isSharedFormatDateAvailable(node: Rule.Node): boolean {
             const definitions = findVariable(sourceCode.getScope(node), 'formatDate')?.defs;
-            if (!definitions) return !hasUnresolvedReference('formatDate');
+            if (!definitions) {
+                // Templates may use the auto-import as well, which an import of another `formatDate` would replace.
+                const autoImport = getAutoImport(node, 'formatDate');
+                return autoImport ? autoImport.source === importSources.formatDate : !hasUnresolvedReference('formatDate');
+            }
+
             return definitions.length > 0 && definitions.every((definition) => definition.type === 'ImportBinding'
               && (definition.parent as unknown as { source: { value: unknown } }).source.value === importSources.formatDate);
         }
 
+        // An unrelated class, function or parameter may share the name; re-exports of the shared class stay usable.
+        function isUnrelatedEnhancedDate(node: Rule.Node): boolean {
+            const [definition] = findVariable(sourceCode.getScope(node), 'EnhancedDate')?.defs ?? [];
+            const type = definition ? getType(definition.name as Rule.Node) : getAutoImport(node, 'EnhancedDate')?.type;
+            if (!type || type.flags & ts.TypeFlags.Any) return false;
+            return ![
+                type,
+                ...type.getConstructSignatures().map((signature) => signature.getReturnType()),
+            ].some((candidate) => candidate.getProperty('startOfDay'));
+        }
+
         function withProvided(node: Rule.Node, fixer: Rule.RuleFixer, name: ProvidedName, fix: Rule.Fix) {
+            if (name === 'EnhancedDate' && isUnrelatedEnhancedDate(node)) return null;
             const variable = findVariable(sourceCode.getScope(node), name);
             if (variable) {
                 // Configured globals have no definitions.
@@ -225,7 +277,8 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 return isValue ? fix : null;
             }
 
-            if (hasUnresolvedReference(name)) return fix;
+            const isAutoImported = autoImportFilePattern.test(relative(context.cwd, context.filename)) && !!getAutoImport(node, name);
+            if (hasUnresolvedReference(name) || isAutoImported) return fix;
             // Configs often parse CommonJS files as modules, so the extension decides as well.
             if (sourceCode.ast.sourceType !== 'module' || /\.c[jt]s$/.test(context.filename)) return null;
             return [
@@ -428,7 +481,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
             },
             // Native `Date` creation is renamed first, so its arithmetic is reported in the next fix pass.
             'NewExpression': (node) => {
-                if (node.callee.type !== 'Identifier' || node.callee.name !== 'EnhancedDate') return;
+                if (node.callee.type !== 'Identifier' || node.callee.name !== 'EnhancedDate' || isUnrelatedEnhancedDate(node)) return;
                 const math = analyzeDateMath(node);
                 if (!math) return;
                 context.report({

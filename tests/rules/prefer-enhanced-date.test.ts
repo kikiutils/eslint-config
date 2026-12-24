@@ -355,6 +355,97 @@ describe('prefer-enhanced-date', () => {
             });
         });
 
+        it.for([
+            [
+                'class EnhancedDate { constructor(readonly label: string) {} }\nnew Date(0);',
+                ['date'],
+            ],
+            [
+                'function render(EnhancedDate: string) { return [EnhancedDate, new Date(0)]; }',
+                ['date'],
+            ],
+            [
+                'interface EnhancedDate { label: string }\nnew Date(0);',
+                ['date'],
+            ],
+            [
+                'class EnhancedDate { constructor(readonly id: number) {} }\nnew EnhancedDate(native.getTime() + 90_000);',
+                [],
+            ],
+            [
+                'class EnhancedDate { constructor(readonly label: string) {} }\nstartOfDay(native);',
+                ['dateFns'],
+            ],
+        ] as const)('should not use an unrelated EnhancedDate: %s', { timeout: 30_000 }, ([code, messageIds], { expect }) => {
+            const input = `import { startOfDay } from 'date-fns';\ndeclare const native: Date;\n${code}\nexport {};\n`;
+            const { messages, output } = fixTwice(input, typedConfigs, getTypeAwareFixturePath('ts'));
+            expect(output).toBe(input);
+            expect(messages.map((message) => message.messageId)).toEqual(messageIds);
+        });
+
+        describe('for Nuxt auto-imports', () => {
+            const declareGlobals = (formatDateSource: string) => [
+                'import { format, startOfDay } from \'date-fns\';',
+                'declare global {',
+                '    const EnhancedDate: typeof import(\'@kikiutils/shared/classes/enhanced-date\').EnhancedDate;',
+                `    const formatDate: typeof import('${formatDateSource}').formatDate;`,
+                '}',
+                'declare const native: Date;',
+            ].join('\n');
+
+            // The project service keeps the last text of each file, whose globals the other files would see.
+            const fixInProject = (input: string, name: string) => {
+                const path = getTypeAwareFixturePath('ts', name);
+                const result = fixTwice(input, typedConfigs, path);
+                verifyRuleIds('export {};\n', typedConfigs, path);
+                return result;
+            };
+
+            it('should rely on globals that come from the shared package', { timeout: 30_000 }, ({ expect }) => {
+                const declarations = declareGlobals('@kikiutils/shared/datetime');
+                const input = `${declarations}\nnew Date(0);\nstartOfDay(native);\nformat(native, 'p');\nformatDate(native, 'P');\nexport {};\n`;
+                expect(fixInProject(input, 'app/fixture')).toEqual({
+                    messages: [],
+                    output: `${declarations}\nnew EnhancedDate(0);\nnew EnhancedDate(native).startOfDay();\nformatDate(native, 'p');\nformatDate(native, 'P');\nexport {};\n`,
+                    refixed: false,
+                });
+            });
+
+            it.for([
+                'app/service-worker/fixture',
+                'fixture',
+            ])('should import in %s, which Nuxt does not transform', { timeout: 30_000 }, (name, { expect }) => {
+                const { output } = fixInProject(`${declareGlobals('@kikiutils/shared/datetime')}\nnew Date(0);\nformat(native, 'p');\nexport {};\n`, name);
+                expect(output).toContain(enhancedDateImport);
+                expect(output).toContain(formatDateImport);
+            });
+
+            it('should rely on a class that `server/utils` exports for Nitro', { timeout: 30_000 }, ({ expect }) => {
+                const declarations = 'declare global { const EnhancedDate: typeof import(\'../../server/utils/date\').EnhancedDate; }';
+                expect(fixInProject(`${declarations}\nnew Date(0);\nexport {};\n`, 'server/fixture')).toEqual({
+                    messages: [],
+                    output: `${declarations}\nnew EnhancedDate(0);\nexport {};\n`,
+                    refixed: false,
+                });
+            });
+
+            it('should only report when the global of that name is something else', { timeout: 30_000 }, ({ expect }) => {
+                const input = 'declare global { const EnhancedDate: typeof import(\'date-fns\').addDays; }\nnew Date(0);\nexport {};\n';
+                const { messages, output } = fixInProject(input, 'app/fixture');
+                expect(output).toBe(input);
+                expect(messages.map((message) => message.messageId)).toEqual(['date']);
+            });
+
+            it('should not replace a formatDate of the project, which a template may use', { timeout: 30_000 }, ({ expect }) => {
+                const declarations = declareGlobals('../../app/utils/date');
+                expect(fixInProject(`${declarations}\nformat(native, 'p');\nexport {};\n`, 'app/fixture')).toEqual({
+                    messages: [],
+                    output: `${declarations}\nnew EnhancedDate(native).format('p');\nexport {};\n`,
+                    refixed: false,
+                });
+            });
+        });
+
         // EnhancedDate works in the system time zone, so rewriting these would change the result.
         describe('for a Date subclass with its own time zone', () => {
             const zonedDeclarations = [
