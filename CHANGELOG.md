@@ -1,5 +1,35 @@
 # Changelog
 
+## v12.6.0
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.5.1...v12.6.0)
+
+### 🚀 Enhancements
+
+- **base:** Replace manual date arithmetic with EnhancedDate methods in prefer-enhanced-date ([eacc2d9](https://github.com/kikiutils/eslint-config/commit/eacc2d9))
+- **base:** Allow string spreads in ts/no-misused-spread ([00d7a87](https://github.com/kikiutils/eslint-config/commit/00d7a87))
+- **vue:** Report duplicate useTemplateRef keys with no-duplicate-template-refs ([e3693c2](https://github.com/kikiutils/eslint-config/commit/e3693c2))
+- **base:** Ban useClipboard from VueUse in no-restricted-syntax ([2acb643](https://github.com/kikiutils/eslint-config/commit/2acb643))
+- **nuxt:** Ban crypto.randomUUID in no-restricted-nuxt-syntax ([8f37cd8](https://github.com/kikiutils/eslint-config/commit/8f37cd8))
+
+### 🩹 Fixes
+
+- **base:** Rely on auto-imports and skip unrelated names in prefer-enhanced-date ([00f0e88](https://github.com/kikiutils/eslint-config/commit/00f0e88))
+- **base:** Keep refs accepting plain dates in prefer-enhanced-date ([4f95f83](https://github.com/kikiutils/eslint-config/commit/4f95f83))
+
+### 💅 Refactors
+
+- **base:** Remove no-wrapped-comment ([2094330](https://github.com/kikiutils/eslint-config/commit/2094330))
+
+### 🏡 Chore
+
+- Upgrade deps ([20b1bd7](https://github.com/kikiutils/eslint-config/commit/20b1bd7))
+- Upgrade deps ([eba7452](https://github.com/kikiutils/eslint-config/commit/eba7452))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.5.1
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.5.0...v12.5.1)
