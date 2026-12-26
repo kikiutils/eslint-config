@@ -314,6 +314,7 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         'unicorn/no-array-fill-with-reference-type': 'error',
         'unicorn/no-async-iterator-callback': 'error',
         'unicorn/no-await-in-promise-methods': 'error',
+        'unicorn/no-invalid-response-options': 'error',
         'unicorn/no-loop-iterable-mutation': 'error',
         'unicorn/no-mismatched-map-key': 'error',
         'unicorn/no-multiple-promise-resolver-calls': 'error',
