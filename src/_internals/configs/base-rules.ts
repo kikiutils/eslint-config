@@ -315,6 +315,8 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         'unicorn/no-await-in-promise-methods': 'error',
         'unicorn/no-multiple-promise-resolver-calls': 'error',
         'unicorn/no-single-promise-in-promise-methods': 'error',
+        'unicorn/no-unsafe-buffer-conversion': 'error',
+        'unicorn/no-unsafe-json-serialization': 'error',
         'unicorn/no-useless-promise-resolve-reject': 'error',
         'unicorn/no-useless-spread': 'error',
         'unicorn/prefer-array-find': 'error',
