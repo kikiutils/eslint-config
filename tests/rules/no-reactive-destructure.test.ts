@@ -9,8 +9,8 @@ import {
     createConsumerConfigs,
     filterRules,
     getTypeAwareFixturePath,
-} from '../utils/configs';
-import { verifyRuleIds } from '../utils/lint';
+} from '../_helpers/configs';
+import { verifyRuleIds } from '../_helpers/lint';
 
 const ruleId = 'kikiutils/no-reactive-destructure';
 
@@ -36,16 +36,14 @@ describe('no-reactive-destructure', () => {
         'export function useY() { const { a } = reactive({ a: 1 }); return a; }',
         'const useForm = () => { const { name } = reactive({ name: \'\' }); return name; };',
         'const { a } = ref({ a: 1 }).value;',
+        'import { state } from \'./@vue/reactivity\';\nconst { a } = state;',
         'export default { setup() { const { a } = reactive({ a: 1 }); return { a }; } };',
     ])('should report destructuring a Vue reactive proxy: %s', { timeout: 30_000 }, (code, { expect }) => {
         expect(verify(code)).toEqual([ruleId]);
     });
 
-    it.for([
-        'ts',
-        'vue',
-    ] as const)('should report top-level destructuring in %s', { timeout: 30_000 }, (extension, { expect }) => {
-        expect(verify('const { a } = reactive({ a: 1 });', extension)).toEqual([ruleId]);
+    it('should report top-level destructuring in <script setup>', { timeout: 30_000 }, ({ expect }) => {
+        expect(verify('const { a } = reactive({ a: 1 });', 'vue')).toEqual([ruleId]);
     });
 
     it.for([
@@ -53,6 +51,8 @@ describe('no-reactive-destructure', () => {
         'function useX() { return { a: ref(1) }; }\nconst { a } = useX();',
         'const state = reactive({ a: 1 });\nfunction onSubmit() { const { a } = state; return a; }',
         'function useForm() { const state = reactive({ a: 1 }); return () => { const { a } = state; return a; }; }',
+        'const state = reactive({ a: 1 });\nconst handlers = { submit() { const { a } = state; return a; } };',
+        'import { state } from \'./reactive-lookalike\';\nconst { a } = state;',
         'const { a } = toRaw(reactive({ a: 1 }));',
         'type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };\ndeclare const value: DeepReadonly<{ a: number }>;\nconst { a } = value;',
     ])('should allow other destructuring: %s', { timeout: 30_000 }, (code, { expect }) => {

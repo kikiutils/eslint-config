@@ -4,7 +4,7 @@ import {
 } from 'vitest';
 
 import { createStyleFilesConfigs } from '../../src/style';
-import { fixTwice } from '../utils/lint';
+import { fixTwice } from '../_helpers/lint';
 
 describe.concurrent('style file config factory', () => {
     it.for([

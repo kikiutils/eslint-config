@@ -5,12 +5,12 @@ import {
     it,
 } from 'vitest';
 
-import { createFormatterConfigs } from '../utils/configs';
+import { createFormatterConfigs } from '../_helpers/configs';
 import {
     createRuleConfig,
     fixTwice,
     verifyRuleIds,
-} from '../utils/lint';
+} from '../_helpers/lint';
 
 const ruleId = 'kikiutils/consistent-condition-layout';
 const ruleConfig = createRuleConfig('consistent-condition-layout');
@@ -81,12 +81,12 @@ describe('consistent-condition-layout', () => {
             'if (\n(\n(\na \n&& b\n    || c\n)\n)\n) {}',
         ],
         [
-            'while (a && b\n    && c) {}',
-            'while (\na \n&& b\n    && c\n) {}',
+            'while (check({\n    key: 2\n})) {}',
+            'while (\ncheck({\n    key: 2\n})\n) {}',
         ],
         [
-            'do {} while (a || b\n    || c);',
-            'do {} while (\na \n|| b\n    || c\n);',
+            'do {} while (check({\n    key: 2\n}));',
+            'do {} while (\ncheck({\n    key: 2\n})\n);',
         ],
         [
             'const value = (a && b\n    || c);',

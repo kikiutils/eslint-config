@@ -1,5 +1,5 @@
 /* eslint-disable ts/no-empty-object-type, ts/no-explicit-any, ts/no-redundant-type-constituents, ts/no-unsafe-function-type, typefest/prefer-type-fest-value-of -- Kept as close to Vue's own declarations as possible. */
-// Mirrors the `@vue/reactivity` declarations this rule depends on, so tests need no `vue` dependency.
+// Mirrors the `@vue/reactivity` declarations the rules match by name, so tests need no `vue` dependency.
 declare module '@vue/reactivity' {
     type Builtin = Date | Error | Function | Primitive | RegExp;
     type IfAny<T, Y, N> = 0 extends 1 & T ? Y : N;

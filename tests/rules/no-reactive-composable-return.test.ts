@@ -10,8 +10,8 @@ import {
     createConsumerConfigs,
     filterRules,
     getTypeAwareFixturePath,
-} from '../utils/configs';
-import { verifyRuleIds } from '../utils/lint';
+} from '../_helpers/configs';
+import { verifyRuleIds } from '../_helpers/lint';
 
 const ruleId = 'kikiutils/no-reactive-composable-return';
 
@@ -49,6 +49,8 @@ describe('no-reactive-composable-return', () => {
         ['export function useItems() { const items = ref([]); return readonly(items); }'],
         ['export function useCount() { return { reset() { return reactive({ count: 0 }); } }; }'],
         ['export function createForm() { return reactive({ name: \'\' }); }'],
+        ['export const createForm = () => reactive({ name: \'\' });'],
+        ['function useForm() { return reactive({ name: \'\' }); }\nexport const { name } = useForm();'],
         [
             'export function useForm() { return reactive({ name: \'\' }); }',
             'fixture',

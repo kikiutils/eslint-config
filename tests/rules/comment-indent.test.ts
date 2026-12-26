@@ -5,11 +5,11 @@ import {
     it,
 } from 'vitest';
 
-import { createFormatterConfigs } from '../utils/configs';
+import { createFormatterConfigs } from '../_helpers/configs';
 import {
     createRuleConfig,
     fixTwice,
-} from '../utils/lint';
+} from '../_helpers/lint';
 
 const ruleConfig = createRuleConfig('comment-indent');
 
@@ -20,6 +20,7 @@ describe('comment-indent', () => {
         'switch (a) {\n    case 1:\n        run();\n        // falls through\n    case 2:\n        break;\n}',
         'const a = { // inline note\n    b: 1,\n};',
         'fn(\n    /* note */ value,\n);',
+        'const a = {\n    // note\n};',
     ])('should preserve aligned and unrelated comments: %s', (input, { expect }) => {
         expect(fixTwice(input, ruleConfig)).toEqual({
             messages: [],

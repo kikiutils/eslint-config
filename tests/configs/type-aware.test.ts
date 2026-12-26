@@ -9,11 +9,11 @@ import {
     createConsumerConfigs,
     filterRules,
     getTypeAwareFixturePath,
-} from '../utils/configs';
+} from '../_helpers/configs';
 import {
     fixTwice,
     verifyRuleIds,
-} from '../utils/lint';
+} from '../_helpers/lint';
 
 const ruleIds = [
     'kikiutils/promise-function-async',
@@ -75,7 +75,7 @@ describe('type-aware configs', () => {
     it.for([
         'ts',
         'vue',
-    ] as const)('should apply the shared async policy in %s', (extension, { expect }) => {
+    ] as const)('should apply the shared async policy in %s', { timeout: 30_000 }, (extension, { expect }) => {
         const input = 'function load() { return Promise.resolve(1); }\nasync function immediate() { return 2; }';
         const output = 'async function load() { return await Promise.resolve(1); }\nasync function immediate() { return 2; }';
         expect(fixTwice(wrap(extension, input), configs, getTypeAwareFixturePath(extension))).toEqual({

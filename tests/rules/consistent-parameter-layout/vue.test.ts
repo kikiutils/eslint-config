@@ -9,11 +9,11 @@ import {
     createConsumerConfigs,
     createFormatterConfigs,
     createSyntaxConfigs,
-} from '../../utils/configs';
+} from '../../_helpers/configs';
 import {
     fixTwice,
     verifyRuleIds,
-} from '../../utils/lint';
+} from '../../_helpers/lint';
 
 const ruleId = 'kikiutils/consistent-parameter-layout';
 

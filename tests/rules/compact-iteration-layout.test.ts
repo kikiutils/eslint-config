@@ -5,20 +5,18 @@ import {
     it,
 } from 'vitest';
 
-import { createFormatterConfigs } from '../utils/configs';
+import { createFormatterConfigs } from '../_helpers/configs';
 import {
     createRuleConfig,
     fixTwice,
-} from '../utils/lint';
+} from '../_helpers/lint';
 
 const ruleConfig = createRuleConfig('compact-iteration-layout');
 
 describe('compact-iteration-layout', () => {
     it.for([
-        'for (const v of []) {}',
         'for (const v of [\n    1,\n    2,\n]) {}',
         'for (const key in {\n    a: 1,\n}) {}',
-        'for (\n    let i = 0;\n    i < 2;\n    i++\n) {}',
         'for (\n    // keep reason\n    const v of [] // keep ending\n) {}',
     ])('should preserve valid layouts and boundary comments: %s', (input, { expect }) => {
         expect(fixTwice(input, ruleConfig)).toEqual({

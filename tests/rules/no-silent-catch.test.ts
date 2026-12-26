@@ -6,7 +6,7 @@ import {
 import {
     createRuleConfig,
     verifyRuleIds,
-} from '../utils/lint';
+} from '../_helpers/lint';
 
 const ruleConfig = createRuleConfig('no-silent-catch');
 

@@ -9,7 +9,7 @@ import {
 import {
     createConsumerConfigs,
     createSyntaxConfigs,
-} from '../utils/configs';
+} from '../_helpers/configs';
 
 const ruleId = 'kikiutils/no-duplicate-template-refs';
 

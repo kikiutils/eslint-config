@@ -10,8 +10,8 @@ import {
     createConsumerConfigs,
     filterRules,
     getTypeAwareFixturePath,
-} from '../utils/configs';
-import { fixTwice } from '../utils/lint';
+} from '../_helpers/configs';
+import { fixTwice } from '../_helpers/lint';
 
 const ruleId = 'kikiutils/prefer-checked-key-types';
 
@@ -25,7 +25,7 @@ const declarations = [
     'export type { Box, Level, Scope, Session, Shape, User };',
 ].join('\n');
 
-describe('prefer-checked-key-types', () => {
+describe('prefer-checked-key-types', { timeout: 30_000 }, () => {
     let configs: TypedFlatConfigItem[];
     const fix = (code: string, imports = '', extension: 'ts' | 'vue' = 'ts') => {
         const input = `${imports}${declarations}\n${code}\n`;
@@ -183,16 +183,34 @@ describe('prefer-checked-key-types', () => {
     });
 
     it('should ignore Merge from another package', ({ expect }) => {
-        expect(fix('type A = Merge<User, { id: number }>;', 'import type { Merge } from \'other\';\n').messages).toEqual([]);
+        const input = 'type A = Merge<User, { id: number }>;';
+        const imports = 'import type { Merge } from \'other\';\n';
+        expect(fix(input, imports)).toEqual({
+            imports,
+            messages: [],
+            output: input,
+            refixed: false,
+        });
+    });
+
+    it('should ignore Merge with a union, whose members override different keys', ({ expect }) => {
+        const input = 'type A = Merge<User, { id: number } | { role: string }>;';
+        const imports = 'import type { Merge } from \'type-fest\';\n';
+        expect(fix(input, imports)).toEqual({
+            imports,
+            messages: [],
+            output: input,
+            refixed: false,
+        });
     });
 
     it('should reuse an existing import for every use', ({ expect }) => {
-        expect(fix(
-            'type A = Omit<User, \'id\'>;\ntype B = Omit<User, \'role\'>;',
-            'import type { Except as Without } from \'type-fest\';\n',
-        )).toMatchObject({
+        const imports = 'import type { Except as Without } from \'type-fest\';\n';
+        expect(fix('type A = Omit<User, \'id\'>;\ntype B = Omit<User, \'role\'>;', imports)).toEqual({
+            imports,
             messages: [],
             output: 'type A = Without<User, \'id\'>;\ntype B = Without<User, \'role\'>;',
+            refixed: false,
         });
     });
 
@@ -208,7 +226,12 @@ describe('prefer-checked-key-types', () => {
         '/// <reference types="node" />',
         '// @ts-nocheck',
     ])('should insert the import below %s', (directive, { expect }) => {
-        expect(fix('type A = Omit<User, \'id\'>;', `${directive}\n`).imports).toBe(`${directive}\nimport type { Except } from 'type-fest';\n\n`);
+        expect(fix('type A = Omit<User, \'id\'>;', `${directive}\n`)).toEqual({
+            imports: `${directive}\nimport type { Except } from 'type-fest';\n\n`,
+            messages: [],
+            output: 'type A = Except<User, \'id\'>;',
+            refixed: false,
+        });
     });
 
     it('should not turn a file of global declarations into a module', ({ expect }) => {

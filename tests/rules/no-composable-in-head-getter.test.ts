@@ -1,4 +1,5 @@
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
+import { Linter } from 'eslint';
 import {
     beforeAll,
     describe,
@@ -10,11 +11,11 @@ import {
     createConsumerConfigs,
     filterRules,
     getTypeAwareFixturePath,
-} from '../utils/configs';
+} from '../_helpers/configs';
 import {
     createRuleConfig,
     verifyRuleIds,
-} from '../utils/lint';
+} from '../_helpers/lint';
 
 const ruleId = 'kikiutils/no-composable-in-head-getter';
 const ruleConfig = createRuleConfig('no-composable-in-head-getter');
@@ -23,7 +24,7 @@ const ruleConfig = createRuleConfig('no-composable-in-head-getter');
 const declarations = [
     'import * as i18n from \'./i18n\';',
     'import { formatTitle, localize, useLocalize } from \'./i18n\';',
-    'declare global { const autoLocalize: typeof import(\'./i18n\')[\'localize\']; }',
+    'declare global { const autoLocalize: typeof import(\'./i18n\').localize; }',
     'declare function computed<T>(getter: () => T): { value: T };',
     'declare function useSeoMeta(input: Record<string, unknown>): void;',
     'declare function useRoute(): { path: string };',
@@ -50,6 +51,9 @@ describe('no-composable-in-head-getter', () => {
         'useHead({ title: useRoute().meta.title });',
         'useSeoMeta({ title: items.map((item) => useI18n().t(item)).join() });',
         'watch(() => useRoute().path, refresh);',
+        'useHead({ title: \'Home\' });\nconst path = computed(() => useRoute().path);',
+        'useHead({ title: () => title.value, link: [{ href: useRoute().path }] });',
+        'useHead({ title() { return title.value; }, link: [{ href: useRoute().path }] });',
         'function readPath() { return useRoute().path; }\nuseSeoMeta({ title: () => readPath() });',
     ])('should allow composables called in setup or, without type information, through another function: %s', (input, { expect }) => {
         expect(verifyRuleIds(input, ruleConfig)).toEqual([]);
@@ -71,7 +75,7 @@ describe('no-composable-in-head-getter', () => {
         const verify = (code: string, extension: 'ts' | 'vue' = 'ts') => {
             const script = `${declarations}\n${code}\n`;
             const input = extension === 'vue' ? `<script setup lang="ts">\n${script}</script>\n` : script;
-            return verifyRuleIds(input, configs, getTypeAwareFixturePath(extension));
+            return new Linter().verify(input, configs, { filename: getTypeAwareFixturePath(extension) }).map((message) => message.messageId);
         };
 
         it.for([
@@ -84,7 +88,7 @@ describe('no-composable-in-head-getter', () => {
                 'vue',
             ],
         ] as const)('should report a function that calls a composable inside a head getter: %s', { timeout: 30_000 }, ([code, extension], { expect }) => {
-            expect(verify(code, extension)).toEqual([ruleId]);
+            expect(verify(code, extension)).toEqual(['indirectGetter']);
         });
 
         it.for([

@@ -1,5 +1,7 @@
 import type { TypedFlatConfigItem } from '@antfu/eslint-config';
 import { antfu } from '@antfu/eslint-config';
+import type { Linter } from 'eslint';
+import { ESLint } from 'eslint';
 import {
     beforeAll,
     describe,
@@ -9,10 +11,7 @@ import {
 import { createBaseConfigs } from '../../src/base';
 import { createStyleFilesConfigs } from '../../src/style';
 import { createVueConfig } from '../../src/vue';
-import {
-    fixTwice,
-    verifyRuleIds,
-} from '../utils/lint';
+import { verifyRuleIds } from '../_helpers/lint';
 
 describe('markdown linting', () => {
     let configs: TypedFlatConfigItem[];
@@ -39,16 +38,20 @@ describe('markdown linting', () => {
             language: 'vue',
         },
         {
-            code: '.example {',
+            code: '.example{color:red}',
             language: 'css',
         },
-    ])('should ignore $language code blocks without reporting or fixing them', ({ code, language }, { expect }) => {
-        const input = `# Example\n\n\`\`\`${language}\n${code}\n\`\`\`\n`;
-        expect(fixTwice(input, configs, 'README.md')).toEqual({
-            messages: [],
-            output: input,
-            refixed: false,
+    ])('should ignore $language code blocks without reporting or fixing them', async ({ code, language }, { expect }) => {
+        // By default, `Linter` skips every code block except JavaScript.
+        const eslint = new ESLint({
+            fix: true,
+            overrideConfig: configs as Linter.Config[],
+            overrideConfigFile: true,
         });
+
+        const [result] = await eslint.lintText(`# Example\n\n\`\`\`${language}\n${code}\n\`\`\`\n`, { filePath: 'README.md' });
+        expect(result!.messages).toEqual([]);
+        expect(result!.output).toBeUndefined();
     });
 
     it('should still report Markdown content problems', ({ expect }) => {

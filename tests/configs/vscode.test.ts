@@ -7,8 +7,8 @@ import {
 } from 'vitest';
 
 import { createBaseConfigs } from '../../src/base';
-import { filterRules } from '../utils/configs';
-import { fixTwice } from '../utils/lint';
+import { filterRules } from '../_helpers/configs';
+import { fixTwice } from '../_helpers/lint';
 
 const args = [
     '--port',

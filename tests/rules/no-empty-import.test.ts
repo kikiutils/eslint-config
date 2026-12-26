@@ -8,11 +8,11 @@ import {
 import {
     createConsumerConfigs,
     createSyntaxConfigs,
-} from '../utils/configs';
+} from '../_helpers/configs';
 import {
     fixTwice,
     verifyRuleIds,
-} from '../utils/lint';
+} from '../_helpers/lint';
 
 describe('no-empty-import', () => {
     let configs: TypedFlatConfigItem[];

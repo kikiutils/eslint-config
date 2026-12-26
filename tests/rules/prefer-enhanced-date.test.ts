@@ -10,11 +10,11 @@ import {
     createSyntaxConfigs,
     filterRules,
     getTypeAwareFixturePath,
-} from '../utils/configs';
+} from '../_helpers/configs';
 import {
     fixTwice,
     verifyRuleIds,
-} from '../utils/lint';
+} from '../_helpers/lint';
 
 const ruleId = 'kikiutils/prefer-enhanced-date';
 const enhancedDateImport = 'import { EnhancedDate } from \'@kikiutils/shared/classes/enhanced-date\';';
@@ -31,6 +31,14 @@ describe('prefer-enhanced-date', () => {
         [
             'const a = new Date(value);',
             `${enhancedDateImport}\n\nconst a = new EnhancedDate(value);`,
+        ],
+        [
+            'import { x } from \'x\';\n// Counts from the start.\nconst a = new Date();',
+            `import { x } from 'x';\n${enhancedDateImport}\n// Counts from the start.\nconst a = new EnhancedDate();`,
+        ],
+        [
+            '// License\n\nconst a = new Date();',
+            `// License\n\n${enhancedDateImport}\n\nconst a = new EnhancedDate();`,
         ],
         [
             'import { x } from \'x\'; // shared helpers\nconst a = new Date(Date.now() + Date.parse(s));',
@@ -132,27 +140,43 @@ describe('prefer-enhanced-date', () => {
     it.for([
         [
             'const a = Date();',
-            'fixture.ts',
+            'dateCall',
         ],
         [
             'import type { EnhancedDate } from \'x\';\nconst a = new Date();',
-            'fixture.ts',
+            'date',
+        ],
+        [
+            'import { type EnhancedDate } from \'x\';\nconst a = new Date();',
+            'date',
         ],
         [
             'import { addDays } from \'date-fns\';\nasync function shift() { return addDays(d, await getOffset()); }',
-            'fixture.ts',
+            'dateFns',
         ],
         [
             'import { addDays } from \'date-fns\';\naddDays(/* reason */ d, 1);',
-            'fixture.ts',
+            'dateFns',
+        ],
+        [
+            'import { addDays } from \'date-fns\';\naddDays(d /* start */, 1);',
+            'dateFns',
         ],
         [
             'module.exports = new Date();',
+            'date',
             'fixture.cjs',
         ],
-    ] as const)('should report without fixing when a fix would change behavior or lose code: %s', ([input, filename], { expect }) => {
+    ] as const)('should report without fixing when a fix would change behavior or lose code: %s', (
+        [
+            input,
+            messageId,
+            filename = 'fixture.ts',
+        ],
+        { expect },
+    ) => {
         const { messages, output } = fixTwice(input, configs, filename);
-        expect(messages.map((message) => message.ruleId)).toEqual([ruleId]);
+        expect(messages.map((message) => message.messageId)).toEqual([messageId]);
         expect(output).toBe(input);
     });
 
@@ -166,6 +190,8 @@ describe('prefer-enhanced-date', () => {
         'import { formatISO, fromUnixTime, isValid, startOfDay } from \'date-fns\';\nisValid(a);\nformatISO(a);\nfromUnixTime(t, { in: tz });\n[a].map(startOfDay);',
         'import { TZDate } from \'@date-fns/tz\';\nimport { startOfDay } from \'date-fns\';\nstartOfDay(new TZDate(t, \'Asia/Taipei\'));',
         'import * as tz from \'@date-fns/tz\';\nimport { addDays, startOfDay } from \'date-fns\';\nstartOfDay(addDays(new tz.TZDate(t, \'Asia/Taipei\'), 1));',
+        'z.instanceof(Date);',
+        'import * as dates from \'date-fns\';\n[a].map(dates.startOfDay);',
     ])('should allow code without an EnhancedDate equivalent: %s', (input, { expect }) => {
         expect(verifyRuleIds(input, configs, 'fixture.ts')).toEqual([]);
     });
@@ -227,6 +253,22 @@ describe('prefer-enhanced-date', () => {
             'new EnhancedDate(d.getFullYear(), d.getMonth() - i, 0, 23, 59, 59, 999);',
             'new EnhancedDate(d).subMonths(i).subMonths(1).endOfMonth();',
         ],
+        [
+            'new EnhancedDate(d.getFullYear(), d.getMonth() + offset, 1);',
+            'new EnhancedDate(d).addMonths(offset).startOfMonth();',
+        ],
+        [
+            'new EnhancedDate(Date.now() + (days + 1) * 24 * 3_600_000);',
+            'new EnhancedDate().addHours((days + 1) * 24);',
+        ],
+        [
+            'new EnhancedDate(Date.now() + 1000 * seconds);',
+            'new EnhancedDate().addSeconds(seconds);',
+        ],
+        [
+            'new EnhancedDate(new EnhancedDate().getFullYear(), new EnhancedDate().getMonth(), 1);',
+            'new EnhancedDate().startOfMonth();',
+        ],
     ] as const)('should replace manual date arithmetic: %s', ([input, output], { expect }) => {
         const enhancedInput = `${enhancedDateImport}\n${input}`;
         expect(fixTwice(enhancedInput, configs, 'fixture.ts')).toEqual({
@@ -244,7 +286,7 @@ describe('prefer-enhanced-date', () => {
         'async () => new EnhancedDate(d.getTime() - await ttl * 1000);',
     ])('should report date arithmetic without fixing when a fix would change the result, lose a comment or read worse: %s', (input, { expect }) => {
         const { messages, output } = fixTwice(input, configs, 'fixture.ts');
-        expect(messages.map((message) => message.ruleId)).toEqual([ruleId]);
+        expect(messages.map((message) => message.messageId)).toEqual(['dateMath']);
         expect(output).toBe(input);
     });
 
@@ -270,6 +312,11 @@ describe('prefer-enhanced-date', () => {
         'new EnhancedDate(start.getFullYear(), end.getMonth(), 1);',
         'new EnhancedDate(d.getUTCFullYear(), d.getUTCMonth(), 1);',
         'new EnhancedDate(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, seconds);',
+        'new EnhancedDate(days * secondsPerDay * 1000);',
+        'new EnhancedDate(d.getFullYear(), d.getMonth(), d.getDate(), 9, 30);',
+        'new EnhancedDate(d.getFullYear(), d.getMonth(), 15);',
+        'new EnhancedDate(d.getFullYear() + 1, d.getMonth(), d.getDate());',
+        'new EnhancedDate(next().getFullYear(), next().getMonth(), 1);',
     ])('should allow elapsed times, strings and dates without an equivalent method: %s', (input, { expect }) => {
         expect(verifyRuleIds(input, configs, 'fixture.ts')).toEqual([]);
     });
@@ -277,7 +324,7 @@ describe('prefer-enhanced-date', () => {
     it('should wrap a nested date-fns call that cannot be fixed', ({ expect }) => {
         const input = 'import { addDays, startOfDay } from \'date-fns\';\nasync function f() { return startOfDay(addDays(d, await n)); }';
         const { messages, output } = fixTwice(input, configs, 'fixture.ts');
-        expect(messages.map((message) => message.ruleId)).toEqual([ruleId]);
+        expect(messages.map((message) => message.messageId)).toEqual(['dateFns']);
         expect(output).toBe(`import { addDays, startOfDay } from 'date-fns';\n${enhancedDateImport}\nasync function f() { return new EnhancedDate(addDays(d, await n)).startOfDay(); }`);
     });
 
@@ -447,14 +494,20 @@ describe('prefer-enhanced-date', () => {
                 'ref(new EnhancedDate())',
             ],
         ] as const)('should add type arguments only to TypeScript: %s', { timeout: 30_000 }, ([tag, expected], { expect }) => {
-            const { output } = fixTwice(`${tag}\nimport { ref } from 'vue';\nconst a = ref(new Date());\n</script>\n`, typedConfigs, getTypeAwareFixturePath('vue'));
-            expect(output).toContain(`\nconst a = ${expected};\n`);
+            expect(fixTwice(`${tag}\nimport { ref } from 'vue';\nconst a = ref(new Date());\n</script>\n`, typedConfigs, getTypeAwareFixturePath('vue'))).toEqual({
+                messages: [],
+                output: `${tag}\nimport { ref } from 'vue';\n${enhancedDateImport}\nconst a = ${expected};\n</script>\n`,
+                refixed: false,
+            });
         });
 
         it('should keep the type of a ref when the inner date is fixed first', { timeout: 30_000 }, ({ expect }) => {
             const code = 'import { startOfDay } from \'date-fns\';\nimport { ref } from \'vue\';\nconst a = ref(startOfDay(new Date()));\nexport {};\n';
-            const { output } = fixTwice(code, typedConfigs, getTypeAwareFixturePath('ts'));
-            expect(output).toContain('\nconst a = ref<Date>(new EnhancedDate().startOfDay());\n');
+            expect(fixTwice(code, typedConfigs, getTypeAwareFixturePath('ts'))).toEqual({
+                messages: [],
+                output: `import { startOfDay } from 'date-fns';\nimport { ref } from 'vue';\n${enhancedDateImport}\nconst a = ref<Date>(new EnhancedDate().startOfDay());\nexport {};\n`,
+                refixed: false,
+            });
         });
 
         it.for([
@@ -517,9 +570,18 @@ describe('prefer-enhanced-date', () => {
                 'app/service-worker/fixture',
                 'fixture',
             ])('should import in %s, which Nuxt does not transform', { timeout: 30_000 }, (name, { expect }) => {
-                const { output } = fixInProject(`${declareGlobals('@kikiutils/shared/datetime')}\nnew Date(0);\nformat(native, 'p');\nexport {};\n`, name);
-                expect(output).toContain(enhancedDateImport);
-                expect(output).toContain(formatDateImport);
+                const declarations = declareGlobals('@kikiutils/shared/datetime');
+                const [dateFnsImport, ...globals] = declarations.split('\n');
+                expect(fixInProject(`${declarations}\nnew Date(0);\nformat(native, 'p');\nexport {};\n`, name)).toEqual({
+                    messages: [],
+                    output: `${[
+                        dateFnsImport,
+                        enhancedDateImport,
+                        formatDateImport,
+                        ...globals,
+                    ].join('\n')}\nnew EnhancedDate(0);\nformatDate(native, 'p');\nexport {};\n`,
+                    refixed: false,
+                });
             });
 
             it('should rely on a class that `server/utils` exports for Nitro', { timeout: 30_000 }, ({ expect }) => {
@@ -578,8 +640,16 @@ describe('prefer-enhanced-date', () => {
             });
 
             it('should still use the shared formatDate, which passes the date through', { timeout: 30_000 }, ({ expect }) => {
-                const { output } = fixTwice(`${zonedDeclarations}\nformat(zoned, 'p');\nexport {};\n`, typedConfigs, getTypeAwareFixturePath('ts'));
-                expect(output).toContain('\nformatDate(zoned, \'p\');\n');
+                const [dateFnsImport, ...rest] = zonedDeclarations.split('\n');
+                expect(fixTwice(`${zonedDeclarations}\nformat(zoned, 'p');\nexport {};\n`, typedConfigs, getTypeAwareFixturePath('ts'))).toEqual({
+                    messages: [],
+                    output: `${[
+                        dateFnsImport,
+                        formatDateImport,
+                        ...rest,
+                    ].join('\n')}\nformatDate(zoned, 'p');\nexport {};\n`,
+                    refixed: false,
+                });
             });
         });
     });

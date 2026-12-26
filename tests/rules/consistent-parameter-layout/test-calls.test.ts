@@ -6,12 +6,12 @@ import {
     it,
 } from 'vitest';
 
-import { createFormatterConfigs } from '../../utils/configs';
+import { createFormatterConfigs } from '../../_helpers/configs';
 import {
     createRuleConfig,
     fixTwice,
     verifyRuleIds,
-} from '../../utils/lint';
+} from '../../_helpers/lint';
 
 const ruleId = 'kikiutils/consistent-parameter-layout';
 const config = createRuleConfig('consistent-parameter-layout', { compactTestCalls: true });
@@ -75,7 +75,9 @@ describe('consistent-parameter-layout with compactTestCalls', () => {
         'it(\n    // keep name comment\n    \'case\',\n    () => { work(); }\n);',
         'it(\n    \'case\',\n    // keep callback comment\n    () => { work(); }\n);',
         'it(\n    \'case\',\n    () => { work(); } // keep closing comment\n);',
-    ])('should preserve argument boundary comments: %s', (input, { expect }) => {
+        'it(\n    \'case\',\n    () => { work(); } /* keep comma comment */,\n);',
+        'it.for([\n    1,\n    2,\n])(\'case\', () => { work(); });',
+    ])('should preserve boundary comments and compact calls: %s', (input, { expect }) => {
         expect(fixTwice(input, config)).toEqual({
             messages: [],
             output: input,

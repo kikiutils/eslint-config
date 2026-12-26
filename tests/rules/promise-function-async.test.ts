@@ -9,8 +9,8 @@ import {
     createConsumerConfigs,
     filterRules,
     getTypeAwareFixturePath,
-} from '../utils/configs';
-import { verifyRuleIds } from '../utils/lint';
+} from '../_helpers/configs';
+import { verifyRuleIds } from '../_helpers/lint';
 
 const ruleId = 'kikiutils/promise-function-async';
 

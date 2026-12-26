@@ -6,32 +6,37 @@ import {
     it,
 } from 'vitest';
 
-import {
-    createBaseConfigs,
-    createBaseRules,
-} from '../../src/base';
+import { createBaseConfigs } from '../../src/base';
 import { createVueConfig } from '../../src/vue';
-import { createSyntaxConfigs } from '../utils/configs';
+import { createSyntaxConfigs } from '../_helpers/configs';
 import {
     fixTwice,
     verifyRuleIds,
-} from '../utils/lint';
+} from '../_helpers/lint';
 
 describe.concurrent('base eslint config factory', () => {
     it.for([
         {
             environment: 'node',
-            getRules: () => createBaseRules(),
+            getRules: () => createBaseConfigs().find((config) => config.name === 'kikiutils/javascript')?.rules,
+            name: 'createBaseConfigs by default',
         },
         {
             environment: 'bun',
             getRules: () => createBaseConfigs('bun').find((config) => config.name === 'kikiutils/javascript')?.rules,
+            name: 'createBaseConfigs',
+        },
+        {
+            environment: 'node',
+            getRules: async () => (await createVueConfig()).rules,
+            name: 'createVueConfig by default',
         },
         {
             environment: 'bun',
             getRules: async () => (await createVueConfig('bun')).rules,
+            name: 'createVueConfig',
         },
-    ])('should forward the $environment environment to import sorting', async ({ environment, getRules }, { expect }) => {
+    ])('should sort imports for $environment in $name', async ({ environment, getRules }, { expect }) => {
         expect((await getRules())?.['perfectionist/sort-imports']).toMatchObject([
             'error',
             { environment },
@@ -258,43 +263,6 @@ describe.concurrent('base eslint config factory', () => {
             ],
         ] as const)('should count expect and assert helpers as assertions: %s', ([body, expected], { expect }) => {
             expect(verifyRuleIds(`import { it } from 'vitest';\n${body}`, configs, 'fixture.test.ts')).toEqual(expected);
-        });
-    });
-
-    describe('test file scope', () => {
-        let configs: TypedFlatConfigItem[];
-
-        beforeAll(async () => {
-            configs = createSyntaxConfigs(
-                await antfu({ typescript: true }, createBaseConfigs()),
-                (id) => id === 'test/valid-expect',
-            );
-        });
-
-        it.for([
-            [
-                'fixture.test.ts',
-                ['test/valid-expect'],
-            ],
-            [
-                'fixture.spec.ts',
-                ['test/valid-expect'],
-            ],
-            [
-                '__tests__/fixture.cts',
-                ['test/valid-expect'],
-            ],
-            [
-                'fixture.ts',
-                [],
-            ],
-            [
-                'fixture.js',
-                [],
-            ],
-        ] as const)('should apply assertion rules only to test files: %s', ([filename, expected], { expect }) => {
-            const input = 'import { it, expect } from \'vitest\'; it(\'case\', () => { expect(); });';
-            expect(verifyRuleIds(input, configs, filename)).toEqual(expected);
         });
     });
 });

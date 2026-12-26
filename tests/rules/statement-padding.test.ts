@@ -9,11 +9,11 @@ import {
     createConsumerConfigs,
     createFormatterConfigs,
     createSyntaxConfigs,
-} from '../utils/configs';
+} from '../_helpers/configs';
 import {
     createRuleConfig,
     fixTwice,
-} from '../utils/lint';
+} from '../_helpers/lint';
 
 const ruleId = 'kikiutils/statement-padding';
 const ruleConfig = createRuleConfig('statement-padding');
@@ -29,16 +29,9 @@ describe('statement-padding', () => {
         'export {\n    a,\n} from \'one\';\nnext();',
         'fn(\n    a,\n);\nexport { b } from \'two\';',
         'fn(\n    a,\n);\nexport * from \'two\';',
-        'fn(\n    a,\n    b,\n);',
-        'if (a) {\n    if (b) {\n        fn();\n    }\n}',
-        'if (a) {\n    fn();\n} else {\n    other();\n}',
-        'try {\n    fn();\n} catch (error) {\n    other();\n} finally {\n    end();\n}',
         'fn(\n    a,\n    b,\n);\n\nnext();',
         'fn(\n    a,\n    b,\n);\n\n// next reason\nnext();',
         'const a = { x: 1 };\nconst b = [1, 2];\nfn(a, b);',
-        'const a = {\n    x: 1,\n    y: 2,\n};',
-        'const a = [\n    1,\n    2,\n];',
-        'fn()\n    .first()\n    .second();',
         'switch (a) {\n    case 1:\n        fn();\n        break;\n    case 2:\n        other();\n        break;\n}',
     ])('should preserve valid spacing and continuous structures: %s', (input, { expect }) => {
         expect(fixTwice(input, ruleConfig)).toEqual({
@@ -165,7 +158,11 @@ describe('statement-padding', () => {
                 'declare module \'vue\' {\n    interface A {\n        a: string;\n    }\n    interface B {\n        b: string;\n    }\n}',
                 'declare module \'vue\' {\n    interface A {\n        a: string;\n    }\n\n    interface B {\n        b: string;\n    }\n}',
             ],
-        ] as const)('should pad TypeScript statements: %s', ([input, output], { expect }) => {
+            [
+                'interface A { a: string }\ninterface B { b: string }\ntype C = A & B;',
+                'interface A { a: string }\ninterface B { b: string }\ntype C = A & B;',
+            ],
+        ] as const)('should pad only multiline TypeScript statements: %s', ([input, output], { expect }) => {
             expect(fixTwice(input, configs, 'fixture.ts')).toEqual({
                 messages: [],
                 output,

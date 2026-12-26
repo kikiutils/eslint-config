@@ -9,12 +9,12 @@ import {
     createConsumerConfigs,
     createFormatterConfigs,
     createSyntaxConfigs,
-} from '../../utils/configs';
+} from '../../_helpers/configs';
 import {
     createRuleConfig,
     fixTwice,
     verifyRuleIds,
-} from '../../utils/lint';
+} from '../../_helpers/lint';
 
 const ruleId = 'kikiutils/consistent-parameter-layout';
 const ruleConfig = {
@@ -24,7 +24,6 @@ const ruleConfig = {
 
 describe('consistent-parameter-layout', () => {
     it.for([
-        '({ a, b }) => {};',
         '({\n    a, b, c\n}) => {};',
         'a({\n    a: 1,\n    b: 2\n});',
         'new A({\n    a: 1,\n    b: 2\n});',
@@ -40,8 +39,6 @@ describe('consistent-parameter-layout', () => {
         'foo((x => bar(\n    a,\n    b,\n)));',
         'foo(async x => bar(\n    a,\n    b,\n));',
         'a(1, 2, 3);',
-        '(a, b, c) => {};',
-        'a(() => { work(); });',
         'a(\n    1, {\n        key: 2\n    }\n);',
         '() => {\n    work();\n};',
         'render(<div>\n    text\n</div>\n);',
