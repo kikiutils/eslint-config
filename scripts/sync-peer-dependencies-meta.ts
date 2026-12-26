@@ -10,6 +10,7 @@ import type { PackageJson } from 'type-fest';
 
 const requiredPeerDependencies: string[] = [
     '@antfu/eslint-config',
+    'eslint',
     'ts-extras',
     'type-fest',
     'typescript',

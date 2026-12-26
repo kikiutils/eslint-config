@@ -13,7 +13,7 @@ Opinionated flat config presets layered on [`@antfu/eslint-config`](https://gith
 ## Installation
 
 ```bash
-pnpm add -D @antfu/eslint-config @kikiutils/eslint-config eslint ts-extras type-fest typescript
+pnpm add -D @antfu/eslint-config @kikiutils/eslint-config eslint ts-extras type-fest typescript@6
 ```
 
 Keep `ts-extras` in `dependencies` instead when application code imports its helpers.

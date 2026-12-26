@@ -55,9 +55,6 @@
     "typescript": "^6.0.3"
   },
   "peerDependenciesMeta": {
-    "eslint": {
-      "optional": true
-    },
     "tailwindcss": {
       "optional": true
     }
