@@ -37,6 +37,8 @@ export const typescriptConfig = {
         ],
         'ts/no-explicit-any': 'error',
         'ts/no-redeclare': 'off',
+        // It also rejects members that reuse another enum's value, which keeps the two enums in sync.
+        'ts/prefer-literal-enum-member': 'off',
     },
     settings: {
         jsdoc: {
