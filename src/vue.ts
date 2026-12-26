@@ -52,7 +52,7 @@ export async function createVueConfig(environment: 'bun' | 'node' = 'node', opti
             'better-tailwindcss/enforce-consistent-variable-syntax': 'error',
             'better-tailwindcss/enforce-consistent-variant-order': 'error',
             'better-tailwindcss/enforce-shorthand-classes': 'error',
-            'better-tailwindcss/no-deprecated-classes': 'warn',
+            'better-tailwindcss/no-deprecated-classes': 'error',
             'better-tailwindcss/no-duplicate-classes': 'error',
             'better-tailwindcss/no-unnecessary-whitespace': 'error',
             'kikiutils/no-duplicate-template-refs': 'error',
