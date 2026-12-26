@@ -6,7 +6,6 @@ import {
 } from '@antfu/eslint-config';
 import kikiutilsEslintPluginVue from '@kikiutils/eslint-plugin-vue';
 import betterTailwindcss from 'eslint-plugin-better-tailwindcss';
-import promise from 'eslint-plugin-promise';
 
 import { createBaseRules } from './_internals/configs/base-rules';
 import type { TypeAwareOptions } from './_internals/configs/type-aware';
@@ -34,7 +33,6 @@ export async function createVueConfig(environment: 'bun' | 'node' = 'node', opti
             '@kikiutils/vue': kikiutilsEslintPluginVue,
             'better-tailwindcss': betterTailwindcss,
             'kikiutils': kikiutilsPlugin,
-            promise,
         },
         rules: {
             ...scriptRules,

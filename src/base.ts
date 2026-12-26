@@ -6,7 +6,6 @@ import {
     GLOB_TS,
     GLOB_TSX,
 } from '@antfu/eslint-config';
-import promise from 'eslint-plugin-promise';
 
 import { createBaseRules } from './_internals/configs/base-rules';
 import { jsdocSettings } from './_internals/configs/jsdoc';
@@ -62,10 +61,7 @@ export function createBaseConfigs(environment: 'bun' | 'node' = 'node', options:
                 GLOB_TS,
                 GLOB_TSX,
             ],
-            plugins: {
-                kikiutils: kikiutilsPlugin,
-                promise,
-            },
+            plugins: { kikiutils: kikiutilsPlugin },
             rules: {
                 ...createBaseRules(environment),
                 'node/prefer-global/process': [

@@ -221,9 +221,6 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         // Its fix reorders initializers, which changes evaluation order when they have side effects.
         'perfectionist/sort-variable-declarations': 'off',
         'preserve-caught-error': 'error',
-        'promise/no-multiple-resolved': 'error',
-        'promise/no-return-in-finally': 'error',
-        'promise/no-return-wrap': 'error',
         'require-await': 'off',
         'require-yield': 'error',
         'style/array-bracket-newline': [
@@ -316,6 +313,7 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         ],
         'unicorn/no-array-fill-with-reference-type': 'error',
         'unicorn/no-await-in-promise-methods': 'error',
+        'unicorn/no-multiple-promise-resolver-calls': 'error',
         'unicorn/no-single-promise-in-promise-methods': 'error',
         'unicorn/no-useless-promise-resolve-reject': 'error',
         'unicorn/no-useless-spread': 'error',
