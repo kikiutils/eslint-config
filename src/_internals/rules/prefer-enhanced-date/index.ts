@@ -232,8 +232,10 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 return autoImport ? autoImport.source === importSources.formatDate : !hasUnresolvedReference('formatDate');
             }
 
+            // The typings leave out `import X = …`, whose parent has no `source`.
             return definitions.length > 0 && definitions.every((definition) => definition.type === 'ImportBinding'
-              && (definition.parent as unknown as { source: { value: unknown } }).source.value === importSources.formatDate);
+              && definition.parent.type === 'ImportDeclaration'
+              && definition.parent.source.value === importSources.formatDate);
         }
 
         // An unrelated class, function or parameter may share the name; re-exports of the shared class stay usable.

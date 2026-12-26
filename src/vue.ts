@@ -64,6 +64,8 @@ export async function createVueConfig(environment: 'bun' | 'node' = 'node', opti
             'ts/no-unsafe-call': 'off',
             'ts/no-unsafe-member-access': 'off',
             'ts/no-unsafe-return': 'off',
+            // `defineProps` types an optional boolean prop as required, but its destructured default still applies.
+            'ts/no-useless-default-assignment': 'off',
             'vue/attribute-hyphenation': 'error',
             'vue/attributes-order': 'off',
             'vue/block-order': [

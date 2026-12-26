@@ -110,6 +110,10 @@ describe('prefer-enhanced-date', () => {
             `import { format } from 'date-fns';\n${enhancedDateImport}\nfunction formatDate() {}\nnew EnhancedDate(d).format('p');`,
         ],
         [
+            'import { format } from \'date-fns\';\nnamespace Helpers { export function formatDate() {} }\nimport formatDate = Helpers.formatDate;\nformat(d, \'p\');',
+            `import { format } from 'date-fns';\n${enhancedDateImport}\nnamespace Helpers { export function formatDate() {} }\nimport formatDate = Helpers.formatDate;\nnew EnhancedDate(d).format('p');`,
+        ],
+        [
             'import { format } from \'date-fns\';\nformatDate(d);\nformat(d, \'p\');',
             `import { format } from 'date-fns';\n${enhancedDateImport}\nformatDate(d);\nnew EnhancedDate(d).format('p');`,
         ],

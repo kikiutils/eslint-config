@@ -264,6 +264,8 @@ describe('prefer-checked-key-types', () => {
         'type A<T extends User> = Omit<Partial<T>, \'id\'>;',
         'type A<T extends User> = Omit<T & User, \'id\'>;',
         'type A<T extends string> = Exclude<T, \'id\'>;',
+        `type A<T extends string> = Omit<Record<\`\${T}Id\`, string>, 'userId'>;`,
+        'type A<T extends string> = Omit<Record<Uppercase<T>, string>, \'ID\'>;',
         'function f<T extends User>(patch: Partial<T>) { return patch as Omit<typeof patch, \'id\'>; }',
         // Replacing would change the type.
         'type A = Omit<Shape, \'kind\'>;',

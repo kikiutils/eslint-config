@@ -317,7 +317,6 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         'unicorn/no-invalid-remove-event-listener': 'error',
         'unicorn/no-invalid-response-options': 'error',
         'unicorn/no-loop-iterable-mutation': 'error',
-        'unicorn/no-mismatched-map-key': 'error',
         'unicorn/no-multiple-promise-resolver-calls': 'error',
         'unicorn/no-single-promise-in-promise-methods': 'error',
         'unicorn/no-unsafe-buffer-conversion': 'error',

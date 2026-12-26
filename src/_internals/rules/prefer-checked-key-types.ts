@@ -37,7 +37,6 @@ const objectFlags = ts.TypeFlags.Intersection | ts.TypeFlags.Object;
 
 // Open string types have no fixed set of members.
 const openStringFlags = ts.TypeFlags.Intersection | ts.TypeFlags.String | ts.TypeFlags.StringMapping | ts.TypeFlags.TemplateLiteral;
-// Leaves out template literals: a key such as `x-${string}` is not generic.
 const unresolvedFlags = ts.TypeFlags.Any | ts.TypeFlags.Index | ts.TypeFlags.InstantiableNonPrimitive | ts.TypeFlags.Never | ts.TypeFlags.Unknown;
 const typeFest = 'type-fest';
 
@@ -65,6 +64,9 @@ export const preferCheckedKeyTypes: Rule.RuleModule = {
         function isDeferred(type: Type): boolean {
             if (type.flags & unresolvedFlags) return true;
             if (type.isUnionOrIntersection()) return type.types.some(isDeferred);
+            // `x-${string}` is resolved, `x-${T}` is not.
+            if (type.flags & ts.TypeFlags.TemplateLiteral) return (type as ts.TemplateLiteralType).types.some(isDeferred);
+            if (type.flags & ts.TypeFlags.StringMapping) return isDeferred((type as ts.StringMappingType).type);
             return !!((type as ts.ObjectType).objectFlags & ts.ObjectFlags.Mapped) && isDeferred(checker.getIndexType(type));
         }
 
