@@ -51,6 +51,7 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         'kikiutils/compact-iteration-layout': 'error',
         'kikiutils/consistent-condition-layout': 'error',
         'kikiutils/consistent-parameter-layout': 'error',
+        'kikiutils/no-empty-import': 'error',
         'kikiutils/no-silent-catch': 'error',
         'kikiutils/prefer-enhanced-date': 'error',
         'kikiutils/statement-padding': 'error',

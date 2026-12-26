@@ -7,6 +7,7 @@ import { consistentParameterLayout } from './consistent-parameter-layout';
 import { nitroRouteMethodSuffix } from './nitro-route-method-suffix';
 import { noComposableInHeadGetter } from './no-composable-in-head-getter';
 import { noDuplicateTemplateRefs } from './no-duplicate-template-refs';
+import { noEmptyImport } from './no-empty-import';
 import { noReactiveComposableReturn } from './no-reactive-composable-return';
 import { noReactiveDestructure } from './no-reactive-destructure';
 import { noSilentCatch } from './no-silent-catch';
@@ -30,6 +31,7 @@ export const kikiutilsPlugin = {
         'nitro-route-method-suffix': nitroRouteMethodSuffix,
         'no-composable-in-head-getter': noComposableInHeadGetter,
         'no-duplicate-template-refs': noDuplicateTemplateRefs,
+        'no-empty-import': noEmptyImport,
         'no-reactive-composable-return': noReactiveComposableReturn,
         'no-reactive-destructure': noReactiveDestructure,
         'no-restricted-nuxt-app-syntax': noRestrictedSyntax,
