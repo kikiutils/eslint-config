@@ -7,7 +7,10 @@ import type {
 } from 'typescript';
 
 import type { ParserServices } from './utils';
-import { insertImport } from './utils';
+import {
+    getImportSource,
+    insertImport,
+} from './utils';
 
 // The public typings leave this method out.
 type KeyofChecker = TypeChecker & { getIndexType: (type: Type) => Type };
@@ -89,8 +92,7 @@ export const preferCheckedKeyTypes: Rule.RuleModule = {
         }
 
         function getTypeFestName(definition: ReturnType<typeof getDefinition>): string | undefined {
-            // The typings leave out `import X = …`, whose parent has no `source`.
-            if (definition?.type !== 'ImportBinding' || definition.parent.type !== 'ImportDeclaration' || definition.parent.source.value !== typeFest) return;
+            if (!definition || getImportSource(definition) !== typeFest) return;
             return (definition.node as { imported?: { name?: string } }).imported?.name;
         }
 

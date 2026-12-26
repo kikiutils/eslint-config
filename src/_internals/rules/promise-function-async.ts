@@ -25,22 +25,20 @@ function hasNonPromiseMembers(checker: TypeChecker, type: Type): boolean {
 
 export const promiseFunctionAsync: Rule.RuleModule = {
     create(context) {
-        const report = (descriptor: Rule.ReportDescriptor) => {
-            if ('node' in descriptor) {
-                const services = context.sourceCode.parserServices as ParserServices;
-                const checker = services.program.getTypeChecker();
-                const tsNode = services.esTreeNodeToTSNodeMap.get(descriptor.node) as SignatureDeclaration;
-                // Overloads are what callers see, so they count alongside the implementation signature.
-                const signatures = [
-                    checker.getSignatureFromDeclaration(tsNode),
-                    ...checker.getTypeAtLocation(tsNode).getCallSignatures(),
-                ];
+        const report = (descriptor: Extract<Rule.ReportDescriptor, { node: unknown }>) => {
+            const services = context.sourceCode.parserServices as ParserServices;
+            const checker = services.program.getTypeChecker();
+            const tsNode = services.esTreeNodeToTSNodeMap.get(descriptor.node) as SignatureDeclaration;
+            // Overloads are what callers see, so they count alongside the implementation signature.
+            const signatures = [
+                checker.getSignatureFromDeclaration(tsNode),
+                ...checker.getTypeAtLocation(tsNode).getCallSignatures(),
+            ];
 
-                if (
-                    signatures.some((signature) => signature
-                      && hasNonPromiseMembers(checker, checker.getReturnTypeOfSignature(signature)))
-                ) return;
-            }
+            if (
+                signatures.some((signature) => signature
+                  && hasNonPromiseMembers(checker, checker.getReturnTypeOfSignature(signature)))
+            ) return;
 
             context.report(descriptor);
         };

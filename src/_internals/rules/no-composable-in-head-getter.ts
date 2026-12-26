@@ -47,7 +47,7 @@ function getImplementationBodies(checker: ts.TypeChecker, call: ts.CallExpressio
             .filter((body) => body !== undefined);
     }
 
-    // Nuxt auto-import globals are ambient `typeof import('...')['fn']` constants; only their type leads to the source.
+    // Nuxt auto-import globals are ambient `typeof import('...').fn` constants; only their type leads to the source.
     const declaration = checker.getResolvedSignature(call)?.getDeclaration();
     // An overload signature has no body; the implementation shares its symbol.
     const name = declaration && ts.isFunctionDeclaration(declaration) ? declaration.name : undefined;

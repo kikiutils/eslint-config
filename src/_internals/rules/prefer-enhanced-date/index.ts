@@ -15,7 +15,10 @@ import type {
 } from 'typescript';
 
 import type { ParserServices } from '../utils';
-import { insertImport } from '../utils';
+import {
+    getImportSource,
+    insertImport,
+} from '../utils';
 
 import {
     createDateMathAnalyzer,
@@ -138,7 +141,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
     create(context) {
         const { sourceCode } = context;
         const services = sourceCode.parserServices as Partial<ParserServices> | undefined;
-        // Optional: without types, receivers are always wrapped, and ambiguous arithmetic is skipped or reported without a fix.
+        // Optional: without types, existing dates are always wrapped, and ambiguous arithmetic is skipped or reported without a fix.
         const checker = services?.program?.getTypeChecker();
         const nodeMap = services?.esTreeNodeToTSNodeMap;
         const dateFnsCalls = new Map<CallNode, string>();
@@ -232,10 +235,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
                 return autoImport ? autoImport.source === importSources.formatDate : !hasUnresolvedReference('formatDate');
             }
 
-            // The typings leave out `import X = …`, whose parent has no `source`.
-            return definitions.length > 0 && definitions.every((definition) => definition.type === 'ImportBinding'
-              && definition.parent.type === 'ImportDeclaration'
-              && definition.parent.source.value === importSources.formatDate);
+            return definitions.length > 0 && definitions.every((definition) => getImportSource(definition) === importSources.formatDate);
         }
 
         // An unrelated class, function or parameter may share the name; re-exports of the shared class stay usable.

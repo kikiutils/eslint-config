@@ -1,5 +1,6 @@
 import type {
     Rule,
+    Scope,
     SourceCode,
 } from 'eslint';
 import type {
@@ -43,6 +44,11 @@ export function defineScriptAndTemplateVisitors(
         createVisitor(parserServices.getTemplateBodyTokenStore(), true),
         scriptVisitor,
     );
+}
+
+export function getImportSource(definition: Scope.Definition): unknown {
+    // The typings leave out `import X = …`, whose parent has no `source`.
+    return definition.type === 'ImportBinding' && definition.parent.type === 'ImportDeclaration' ? definition.parent.source.value : undefined;
 }
 
 export function insertImport(fixer: Rule.RuleFixer, sourceCode: SourceCode, importText: string): Rule.Fix {

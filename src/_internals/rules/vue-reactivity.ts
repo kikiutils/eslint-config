@@ -29,7 +29,7 @@ function getOriginAlias(checker: TypeChecker, type: Type): TsSymbol | undefined 
     return checker.getSymbolAtLocation(node.name);
 }
 
-// The qualified name is `"<module path>".Name`: a quoted package path for installs or a bare module name for ambient declarations.
+// The qualified name is `"<module>".Name`: the module is a file path for installs or the declared name for `declare module`.
 export function isReactiveProxy(checker: TypeChecker, type: Type): boolean {
     if (type.isUnion()) return type.types.some((part) => isReactiveProxy(checker, part));
     const alias = getOriginAlias(checker, type);

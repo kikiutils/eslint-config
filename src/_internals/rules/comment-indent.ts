@@ -25,8 +25,7 @@ export const commentIndent: Rule.RuleModule = {
                     const first = comments[firstIndex]!;
                     const opening = sourceCode.getTokenBefore(first, { includeComments: true });
                     if (opening?.type !== 'Punctuator' || !openingPunctuators.has(opening.value)) continue;
-                    const next = sourceCode.getTokenAfter(first);
-                    if (!next) break;
+                    const next = sourceCode.getTokenAfter(first)!;
                     while (index < comments.length && comments[index]!.range![0] < next.range[0]) index++;
                     if (closingPunctuators.has(next.value) || comments[index - 1]!.loc!.end.line === next.loc.start.line) continue;
 

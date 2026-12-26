@@ -112,13 +112,12 @@ export const consistentParameterLayout: Rule.RuleModule = {
                 // An unparenthesized arrow must not borrow its parent's delimiters.
                 if (openingParen.range[0] < node.range![0]) return;
                 const closingParen = node.type === 'CallExpression' || node.type === 'NewExpression'
-                    ? tokenStore.getLastToken(node)
-                    : tokenStore.getTokenAfter(items.at(-1)!, (token) => token.value === ')');
+                    ? tokenStore.getLastToken(node)!
+                    : tokenStore.getTokenAfter(items.at(-1)!, (token) => token.value === ')')!;
 
-                if (!closingParen || openingParen.loc.start.line === closingParen.loc.end.line) return;
+                if (openingParen.loc.start.line === closingParen.loc.end.line) return;
                 const next = tokenStore.getTokenAfter(openingParen)!;
                 if (isSingleParameter) {
-                    if (closingParen.value !== ')') return;
                     const previous = tokenStore.getTokenBefore(closingParen)!;
                     const hasOpeningNewline = openingParen.loc.end.line !== next.loc.start.line;
                     const hasClosingNewline = previous.loc.end.line !== closingParen.loc.start.line;
@@ -152,10 +151,7 @@ export const consistentParameterLayout: Rule.RuleModule = {
                         }
                     }
 
-                    if (
-                        closingParen.value === ')'
-                        && tokenStore.getTokenBefore(closingParen)!.loc.end.line === closingParen.loc.start.line
-                    ) newlineOffsets.push(closingParen.range[0]);
+                    if (tokenStore.getTokenBefore(closingParen)!.loc.end.line === closingParen.loc.start.line) newlineOffsets.push(closingParen.range[0]);
 
                     if (newlineOffsets.length) {
                         context.report({
