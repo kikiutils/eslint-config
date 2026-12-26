@@ -1,5 +1,47 @@
 # Changelog
 
+## v12.7.0
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.6.0...v12.7.0)
+
+### 🚀 Enhancements
+
+- **base:** Report empty value imports with no-empty-import ([4969b05](https://github.com/kikiutils/eslint-config/commit/4969b05))
+- **type-aware:** Require key-checked type-fest helpers with prefer-checked-key-types ([f8a9373](https://github.com/kikiutils/eslint-config/commit/f8a9373))
+- **typescript:** Turn off ts/prefer-literal-enum-member ([1b956ad](https://github.com/kikiutils/eslint-config/commit/1b956ad))
+- **base:** Report lossy JSON serialization and unsafe buffer conversions ([acc93bf](https://github.com/kikiutils/eslint-config/commit/acc93bf))
+- **base:** Report collection and iterator mistakes that fail silently ([76ff1da](https://github.com/kikiutils/eslint-config/commit/76ff1da))
+- **base:** Report response bodies on statuses that cannot have one ([ea71cd8](https://github.com/kikiutils/eslint-config/commit/ea71cd8))
+- **base:** Report removeEventListener calls that cannot match a listener ([3b67dad](https://github.com/kikiutils/eslint-config/commit/3b67dad))
+
+### 🩹 Fixes
+
+- **nuxt:** Point eventHandler imports to defineEventHandler ([673b54b](https://github.com/kikiutils/eslint-config/commit/673b54b))
+- Stop false reports on correct code and a crash in custom rules ([1c4ec41](https://github.com/kikiutils/eslint-config/commit/1c4ec41))
+- Correct the documented and declared peer requirements ([d02a415](https://github.com/kikiutils/eslint-config/commit/d02a415))
+
+### 💅 Refactors
+
+- **base:** Replace eslint-plugin-promise with unicorn rules ([2c1be19](https://github.com/kikiutils/eslint-config/commit/2c1be19))
+- **vue:** Report better-tailwindcss/no-deprecated-classes as an error ([437e651](https://github.com/kikiutils/eslint-config/commit/437e651))
+- **rules:** Remove unreachable branches and share the import source check ([1899ec9](https://github.com/kikiutils/eslint-config/commit/1899ec9))
+
+### 📦 Build
+
+- Build before linting in the release script ([544e674](https://github.com/kikiutils/eslint-config/commit/544e674))
+
+### 🏡 Chore
+
+- Upgrade deps ([5522562](https://github.com/kikiutils/eslint-config/commit/5522562))
+
+### ✅ Tests
+
+- Cover unprotected rule behavior and drop redundant cases ([31e1c01](https://github.com/kikiutils/eslint-config/commit/31e1c01))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.6.0
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.5.1...v12.6.0)
