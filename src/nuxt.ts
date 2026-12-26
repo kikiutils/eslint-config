@@ -18,7 +18,6 @@ const nuxtServerHelpers = [
     'defineEventHandler',
     'defineHandler',
     'deleteCookie',
-    'eventHandler',
     'getCookie',
     'getQuery',
     'getRequestHeader',
@@ -161,11 +160,18 @@ export function createNuxtConfigs({ ssr = !isSsrDisabled() }: { ssr?: boolean } 
                             '#imports',
                             'h3',
                             'nitropack/runtime',
-                        ].map((name) => ({
-                            importNames: nuxtServerHelpers,
-                            message: 'Import this helper from `nuxt/server`, which runs on Nuxt 4.6 and Nuxt 5; the h3 and Nitro versions expect a different event. Keep h3 or `nitropack/runtime` only for helpers `nuxt/server` does not provide.',
-                            name,
-                        })),
+                        ].flatMap((name) => [
+                            {
+                                importNames: nuxtServerHelpers,
+                                message: 'Import this helper from `nuxt/server`, which runs on Nuxt 4.6 and Nuxt 5; the h3 and Nitro versions expect a different event. Keep h3 or `nitropack/runtime` only for helpers `nuxt/server` does not provide.',
+                                name,
+                            },
+                            {
+                                importNames: ['eventHandler'],
+                                message: 'Use `defineEventHandler` from `nuxt/server`, which does not export this h3 alias.',
+                                name,
+                            },
+                        ]),
                     },
                 ],
             },
