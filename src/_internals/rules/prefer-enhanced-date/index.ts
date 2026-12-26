@@ -15,6 +15,7 @@ import type {
 } from 'typescript';
 
 import type { ParserServices } from '../utils';
+import { insertImport } from '../utils';
 
 import {
     createDateMathAnalyzer,
@@ -222,32 +223,6 @@ export const preferEnhancedDate: Rule.RuleModule = {
             return unresolved[name] ??= sourceCode.scopeManager.globalScope!.through.some((reference) => reference.identifier.name === name);
         }
 
-        function createImport(fixer: Rule.RuleFixer, name: ProvidedName): Rule.Fix {
-            const { body } = sourceCode.ast;
-            const importText = `import { ${name} } from '${importSources[name]}';`;
-            const lastImport = body.findLast((statement) => statement.type === 'ImportDeclaration');
-            if (lastImport) {
-                // A trailing comment, such as `// eslint-disable-line`, stays on the import it belongs to.
-                const after = sourceCode.getTokenAfter(lastImport, { includeComments: true });
-                const isTrailingComment = (after?.type === 'Block' || after?.type === 'Line') && after.loc!.start.line === lastImport.loc!.end.line;
-                return fixer.insertTextAfterRange((isTrailingComment ? after : lastImport).range!, `\n${importText}`);
-            }
-
-            const lastDirective = body.findLast((statement) => 'directive' in statement && !!statement.directive);
-            if (lastDirective) return fixer.insertTextAfter(lastDirective, `\n\n${importText}`);
-            // Comments directly above the first statement, such as JSDoc or `eslint-disable-next-line`, stay attached to it.
-            const [first] = body;
-            let range = first!.range!;
-            let line = first!.loc!.start.line;
-            for (const comment of sourceCode.getCommentsBefore(first!).toReversed()) {
-                if ((comment.type as string) === 'Shebang' || comment.loc!.end.line + 1 < line) break;
-                range = comment.range!;
-                line = comment.loc!.start.line;
-            }
-
-            return fixer.insertTextBeforeRange(range, `${importText}\n\n`);
-        }
-
         // Another local, date-fns, global or auto-imported `formatDate` may take other arguments, so those files keep the wrapper.
         function isSharedFormatDateAvailable(node: Rule.Node): boolean {
             const definitions = findVariable(sourceCode.getScope(node), 'formatDate')?.defs;
@@ -315,7 +290,7 @@ export const preferEnhancedDate: Rule.RuleModule = {
             if (sourceCode.ast.sourceType !== 'module' || /\.c[jt]s$/.test(context.filename)) return null;
             return [
                 ...fix,
-                imports[name] ??= createImport(fixer, name),
+                imports[name] ??= insertImport(fixer, sourceCode, `import { ${name} } from '${importSources[name]}';`),
             ];
         }
 
