@@ -223,10 +223,12 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         'preserve-caught-error': 'error',
         'require-await': 'off',
         'require-yield': 'error',
+        // eslint-disable-next-line ts/no-deprecated -- `style/list-style` cannot expand `[{` or collapse a wrapped single item: https://github.com/eslint-stylistic/eslint-stylistic/issues/1268 https://github.com/eslint-stylistic/eslint-stylistic/issues/1269
         'style/array-bracket-newline': [
             'error',
             { multiline: true },
         ],
+        // eslint-disable-next-line ts/no-deprecated -- `style/list-style` cannot collapse a wrapped two-item pattern: https://github.com/eslint-stylistic/eslint-stylistic/issues/1268
         'style/array-element-newline': [
             'error',
             {
@@ -254,6 +256,20 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             'error',
             4,
         ],
+        // Each limit is one below the matching minimum in the `*-newline` rules; otherwise the fixes undo each other.
+        'style/list-style': [
+            'error',
+            {
+                overrides: {
+                    ArrayExpression: { singleLine: { maxItems: 1 } },
+                    ArrayPattern: { singleLine: { maxItems: 2 } },
+                    ExportNamedDeclaration: { singleLine: { maxItems: 1 } },
+                    ImportDeclaration: { singleLine: { maxItems: 1 } },
+                    ObjectExpression: { singleLine: { maxItems: 1 } },
+                    ObjectPattern: { singleLine: { maxItems: 2 } },
+                },
+            },
+        ],
         'style/member-delimiter-style': [
             'error',
             {
@@ -269,6 +285,7 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
             { nestedBinaryExpressions: false },
         ],
         'style/no-extra-semi': 'error',
+        // eslint-disable-next-line ts/no-deprecated -- `style/list-style` cannot expand `{ key: {` or collapse a wrapped single property: https://github.com/eslint-stylistic/eslint-stylistic/issues/1268 https://github.com/eslint-stylistic/eslint-stylistic/issues/1272
         'style/object-curly-newline': [
             'error',
             {

@@ -8,7 +8,10 @@ import {
 
 import { createBaseConfigs } from '../../src/base';
 import { createVueConfig } from '../../src/vue';
-import { createSyntaxConfigs } from '../_helpers/configs';
+import {
+    createFormatterConfigs,
+    createSyntaxConfigs,
+} from '../_helpers/configs';
 import {
     fixTwice,
     verifyRuleIds,
@@ -54,6 +57,55 @@ describe.concurrent('base eslint config factory', () => {
             messages: [],
             output: 'import { z } from \'zod\';\n\nimport { a } from \'#app\';\nimport { b } from \'@/b\';\nimport { c } from \'~/c\';\n\nimport { y } from \'./y\';\n',
             refixed: false,
+        });
+    });
+
+    describe('list layout', () => {
+        let configs: TypedFlatConfigItem[];
+
+        beforeAll(async () => {
+            configs = await createFormatterConfigs(() => false);
+        });
+
+        it.for([
+            {
+                input: 'const a = [1, 2];\n',
+                output: 'const a = [\n    1,\n    2,\n];\n',
+            },
+            {
+                input: 'const a = [\n    1,\n];\n',
+                output: 'const a = [1];\n',
+            },
+            {
+                input: 'const a = [{\n    x: 1,\n    y: 2,\n}];\n',
+                output: 'const a = [\n    {\n        x: 1,\n        y: 2,\n    },\n];\n',
+            },
+            {
+                input: 'const [a, b, c] = d;\n',
+                output: 'const [\n    a,\n    b,\n    c,\n] = d;\n',
+            },
+            {
+                input: 'const [\n    a,\n    b,\n] = c;\n',
+                output: 'const [a, b] = c;\n',
+            },
+            {
+                input: 'const a = { b: {\n    x: 1,\n    y: 2,\n} };\n',
+                output: 'const a = {\n    b: {\n        x: 1,\n        y: 2,\n    },\n};\n',
+            },
+            {
+                input: 'const { a, b, c } = d;\n',
+                output: 'const {\n    a,\n    b,\n    c,\n} = d;\n',
+            },
+            {
+                input: 'import { a, b } from \'c\';\n',
+                output: 'import {\n    a,\n    b,\n} from \'c\';\n',
+            },
+        ])('should converge on one layout for $input', ({ input, output }, { expect }) => {
+            expect(fixTwice(input, configs, 'fixture.ts')).toEqual({
+                messages: [],
+                output,
+                refixed: false,
+            });
         });
     });
 
