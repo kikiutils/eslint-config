@@ -1,5 +1,25 @@
 # Changelog
 
+## v12.7.1
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.7.0...v12.7.1)
+
+### 🩹 Fixes
+
+- Align `style/list-style` limits with the deprecated newline rules ([19b73a9](https://github.com/kikiutils/eslint-config/commit/19b73a9))
+
+### 📖 Documentation
+
+- Update AGENTS.md ([c02e1a3](https://github.com/kikiutils/eslint-config/commit/c02e1a3))
+
+### 🏡 Chore
+
+- Upgrade deps ([d279d9f](https://github.com/kikiutils/eslint-config/commit/d279d9f))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.7.0
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.6.0...v12.7.0)
