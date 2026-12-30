@@ -1,5 +1,5 @@
 - Personal ESLint config for the author's repos, whose code is mostly AI-written and reviewed; publishing it doesn't mean serving other projects' preferences.
-- Only rules that catch real bugs or auto-fix.
+- Only add rules that catch real bugs, replace hand-written code with a package, or enforce a code style the author asked for. Prefer auto-fix; report without a fix only when the fix would be so complex or error-prone that an AI or human decides better.
 - Auto-fix must not change behavior, e.g. object, Map, Set or enum iteration order.
 - Prefer type information (`parserServices`, type checker) over guessing types from the AST.
 - Ignore adversarial cases (spoofed tools or dependencies, deliberately constructed conflicts); don't add verification machinery, fixtures or narrow auto-fix for them. Name clashes, scopes, execution order and comment attachment that arise naturally in everyday code and real dependencies must still be handled correctly.
