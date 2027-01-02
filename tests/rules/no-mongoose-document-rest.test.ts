@@ -17,7 +17,7 @@ const ruleId = 'kikiutils/no-mongoose-document-rest';
 const declarations = [
     'declare class Document<T> { $locals: Record<string, unknown>; toObject(): T }',
     'interface Database { _id: string; name: string; password?: string }',
-    'interface Plan { _id: string; databases: Database[]; gitlab?: Database; retention: { daily: number; weekly: number } }',
+    'interface Plan { _id: string; author: PlanDocument; databases: Database[]; gitlab?: Database; retention: { daily: number; weekly: number } }',
     'type PlanDocument = Document<Plan> & Plan;',
     'declare const doc: PlanDocument;',
     'declare const docs: PlanDocument[];',
@@ -50,6 +50,7 @@ describe('no-mongoose-document-rest', { timeout: 30_000 }, () => {
         'const { _id, ...database } = doc.databases[0]!;',
         'const { _id, ...database } = doc.databases.find((database) => database.name)!;',
         'for (const { _id, ...database } of doc.databases) console.log(database);',
+        'const [{ _id, ...database }] = doc.databases;',
         'const { _id, ...gitlab } = doc.gitlab!;',
         'docs.forEach((plan) => plan.databases?.forEach(({ _id, ...database }) => console.log(database)));',
         'const found = doc.databases.find((database) => database.name);\nif (found) { const { _id, ...database } = found; }',
@@ -62,6 +63,24 @@ describe('no-mongoose-document-rest', { timeout: 30_000 }, () => {
     });
 
     it.for([
+        'const copy = { ...doc.databases[0], name: "x" };',
+        'const copy = { ...doc.gitlab };',
+        'const [database] = doc.databases;\nconst copy = { ...database };',
+        'doc.databases.map((database) => ({ ...database, name: "x" }));',
+        'for (const database of doc.databases) console.log({ ...database });',
+        'const database = doc.databases.find((item) => item.name)!;\nconst copy = { ...database };',
+    ])('should report spreading a subdocument typed as a plain object: %s', (code, { expect }) => {
+        expect(verify(code)).toEqual([ruleId]);
+    });
+
+    it.for([
+        'const copy = { ...doc.toObject().databases[0] };',
+        'doc.toObject().databases.map((database) => ({ ...database }));',
+        'const copy = { ...lean.databases[0] };',
+        'const copy = { ...doc.retention };',
+        'const [database] = doc.toObject().databases;\nconst copy = { ...database };',
+        'const copy = { ...doc.author };',
+        'const copy = [...doc.databases];',
         'const { _id, databases } = doc;',
         'const { _id, ...rest } = doc.toObject();',
         'doc.toObject().databases.map(({ _id, ...database }) => database);',

@@ -20,7 +20,8 @@ const elementMethods = new Set([
 ]);
 
 // The expression a variable or destructuring pattern takes its value, or its array element, from.
-function getSource({ parent }: Identifier | ObjectPattern): Rule.Node | undefined {
+function getSource(target: Identifier | ObjectPattern): Rule.Node | undefined {
+    const parent = target.parent.type === 'ArrayPattern' ? target.parent.parent : target.parent;
     if (parent.type === 'VariableDeclarator') {
         const loop = parent.parent.parent;
         return (parent.init ?? (loop?.type === 'ForOfStatement' ? loop.right : undefined)) as Rule.Node | undefined;
@@ -69,18 +70,27 @@ export const noMongooseDocumentRest: Rule.RuleModule = {
         }
 
         // Models usually type subdocuments as plain objects. Their `_id` tells them apart from nested paths, which really are plain.
-        function isSubdocument(pattern: ObjectPattern, type: Type): boolean {
-            const source = getSource(pattern);
+        function isSubdocument(type: Type, source: Rule.Node | undefined): boolean {
             return !!source && hasProperty(type, '_id') && isReadFromDocument(source);
         }
 
         return {
+            // `ts/no-misused-spread` already reports whole documents, whose type is a class instance.
+            'ObjectExpression > SpreadElement': function (node: Rule.Node) {
+                const source = (node as Extract<Rule.Node, { type: 'SpreadElement' }>).argument as Rule.Node;
+                const type = getType(source);
+                if (isDocument(type) || !isSubdocument(type, source)) return;
+                context.report({
+                    messageId: 'copy',
+                    node,
+                });
+            },
             'ObjectPattern > RestElement': function (node: Rule.Node) {
                 const pattern = node.parent as ObjectPattern;
                 const type = getType(pattern);
-                if (!isDocument(type) && !isSubdocument(pattern, type)) return;
+                if (!isDocument(type) && !isSubdocument(type, getSource(pattern))) return;
                 context.report({
-                    messageId: 'rest',
+                    messageId: 'copy',
                     node,
                 });
             },
@@ -88,10 +98,10 @@ export const noMongooseDocumentRest: Rule.RuleModule = {
     },
     meta: {
         docs: {
-            description: 'Disallow rest destructuring of Mongoose documents and subdocuments.',
+            description: 'Disallow rest destructuring of Mongoose documents and subdocuments, and spreading subdocuments.',
             requiresTypeChecking: true,
         } as Rule.RuleMetaData['docs'],
-        messages: { rest: 'The rest of a Mongoose document or subdocument holds only its internals (`$__`, `_doc`), not its fields. Call `.toObject()` on the document first and destructure the result.' },
+        messages: { copy: 'Rest or spread of a Mongoose document or subdocument copies only its internals (`$__`, `_doc`), not its fields. Call `.toObject()` on the document first and use the result.' },
         schema: [],
         type: 'problem',
     },

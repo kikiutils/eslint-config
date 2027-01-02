@@ -9,6 +9,7 @@ import { noComposableInHeadGetter } from './no-composable-in-head-getter';
 import { noDuplicateTemplateRefs } from './no-duplicate-template-refs';
 import { noEmptyImport } from './no-empty-import';
 import { noMongooseDocumentRest } from './no-mongoose-document-rest';
+import { noMongooseLean } from './no-mongoose-lean';
 import { noReactiveComposableReturn } from './no-reactive-composable-return';
 import { noReactiveDestructure } from './no-reactive-destructure';
 import { noSilentCatch } from './no-silent-catch';
@@ -36,6 +37,7 @@ export const kikiutilsPlugin = {
         'no-duplicate-template-refs': noDuplicateTemplateRefs,
         'no-empty-import': noEmptyImport,
         'no-mongoose-document-rest': noMongooseDocumentRest,
+        'no-mongoose-lean': noMongooseLean,
         'no-reactive-composable-return': noReactiveComposableReturn,
         'no-reactive-destructure': noReactiveDestructure,
         'no-restricted-nuxt-app-syntax': noRestrictedSyntax,
