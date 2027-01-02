@@ -100,6 +100,18 @@ export async function createVueConfig(environment: 'bun' | 'node' = 'node', opti
             'vue/no-lone-template': 'error',
             'vue/no-multi-spaces': 'error',
             'vue/no-multiple-objects-in-class': 'error',
+            'vue/no-restricted-static-attribute': [
+                'error',
+                // `true` matches a missing value, the pattern an explicit empty one.
+                ...([
+                    true,
+                    '/^$/',
+                ] as const).map((value) => ({
+                    key: '/^aria-/',
+                    message: 'Give this attribute a non-empty value, such as `aria-hidden="true"`. Vue renders a missing value as an empty string, which ARIA treats as not set.',
+                    value,
+                })),
+            ],
             'vue/no-root-v-if': 'error',
             'vue/no-template-target-blank': 'error',
             'vue/no-unused-emit-declarations': 'error',
