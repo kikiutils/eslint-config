@@ -1,5 +1,28 @@
 # Changelog
 
+## v12.8.0
+
+[compare changes](https://github.com/kikiutils/eslint-config/compare/v12.7.1...v12.8.0)
+
+### 🚀 Enhancements
+
+- Require `ExclusifyUnion` for mutually exclusive unions ([6e76973](https://github.com/kikiutils/eslint-config/commit/6e76973))
+- Disallow rest destructuring of Mongoose documents ([debb12c](https://github.com/kikiutils/eslint-config/commit/debb12c))
+- Disallow lean Mongoose queries and spreading subdocuments ([f875d01](https://github.com/kikiutils/eslint-config/commit/f875d01))
+- **vue:** Disallow static `aria-*` attributes without a value ([eee8397](https://github.com/kikiutils/eslint-config/commit/eee8397))
+
+### 💅 Refactors
+
+- Rename the Mongoose rest rule and simplify typed rules ([99432d3](https://github.com/kikiutils/eslint-config/commit/99432d3))
+
+### 🏡 Chore
+
+- Upgrade deps ([752cd01](https://github.com/kikiutils/eslint-config/commit/752cd01))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v12.7.1
 
 [compare changes](https://github.com/kikiutils/eslint-config/compare/v12.7.0...v12.7.1)
