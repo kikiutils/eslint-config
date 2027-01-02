@@ -170,6 +170,10 @@ describe.concurrent('base eslint config factory', () => {
                 'import { x } from \'pkg/libs/_internals/x\'; x();',
                 'no-restricted-imports',
             ],
+            [
+                'import type { Except, MergeExclusive } from \'type-fest\';',
+                'no-restricted-imports',
+            ],
         ] as const)('should report %s', ([input, ruleId], { expect }) => {
             expect(verifyRuleIds(input, configs, 'fixture.ts')).toEqual([ruleId]);
         });
@@ -185,6 +189,7 @@ describe.concurrent('base eslint config factory', () => {
         it.for([
             'try { run(); } catch { /* The fallback below covers it. */ }',
             'import { x } from \'./_internals/x\'; x();',
+            'import type { ExclusifyUnion } from \'type-fest\';',
             'if (typeof navigator.clipboard?.writeText === \'function\') await navigator.clipboard.readText();',
             'const { text } = useClipboard({ read: true });',
             'export const createNotFound = () => new Response(\'Not Found\', { status: 404 });',

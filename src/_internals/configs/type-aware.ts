@@ -24,6 +24,7 @@ export function createTypeAwareConfig({ tsconfigRootDir = process.cwd() }: TypeA
             'kikiutils/no-reactive-destructure': 'error',
             'kikiutils/no-thenable-zod-refinement': 'error',
             'kikiutils/prefer-checked-key-types': 'error',
+            'kikiutils/prefer-exclusify-union': 'error',
             'kikiutils/promise-function-async': 'error',
             'no-implied-eval': 'off',
             'no-throw-literal': 'off',

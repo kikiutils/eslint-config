@@ -76,6 +76,13 @@ export function createBaseRules(environment: 'bun' | 'node' = 'node'): Rules {
         'no-restricted-imports': [
             'error',
             {
+                paths: [
+                    {
+                        importNames: ['MergeExclusive'],
+                        message: 'Use `ExclusifyUnion<A | B>`, which also takes more than two members.',
+                        name: 'type-fest',
+                    },
+                ],
                 patterns: [
                     {
                         message: '`_internals` modules are private to their own directory; import the public module instead.',

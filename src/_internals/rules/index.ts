@@ -14,6 +14,7 @@ import { noSilentCatch } from './no-silent-catch';
 import { noThenableZodRefinement } from './no-thenable-zod-refinement';
 import { preferCheckedKeyTypes } from './prefer-checked-key-types';
 import { preferEnhancedDate } from './prefer-enhanced-date';
+import { preferExclusifyUnion } from './prefer-exclusify-union';
 import { promiseFunctionAsync } from './promise-function-async';
 import { statementPadding } from './statement-padding';
 
@@ -46,6 +47,7 @@ export const kikiutilsPlugin = {
         'no-thenable-zod-refinement': noThenableZodRefinement,
         'prefer-checked-key-types': preferCheckedKeyTypes,
         'prefer-enhanced-date': preferEnhancedDate,
+        'prefer-exclusify-union': preferExclusifyUnion,
         'promise-function-async': promiseFunctionAsync,
         'statement-padding': statementPadding,
     },
