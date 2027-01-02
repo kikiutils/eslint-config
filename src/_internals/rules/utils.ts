@@ -5,6 +5,7 @@ import type {
 } from 'eslint';
 import type {
     Node,
+    Type,
     TypeChecker,
 } from 'typescript';
 
@@ -18,6 +19,8 @@ export type TokenStore = Pick<
 
 export interface ParserServices {
     esTreeNodeToTSNodeMap: { get: (node: unknown) => Node };
+    getContextualType: (node: unknown) => Type | undefined;
+    getTypeAtLocation: (node: unknown) => Type;
     program: { getTypeChecker: () => TypeChecker };
 }
 
@@ -49,6 +52,10 @@ export function defineScriptAndTemplateVisitors(
 export function getImportSource(definition: Scope.Definition): unknown {
     // The typings leave out `import X = …`, whose parent has no `source`.
     return definition.type === 'ImportBinding' && definition.parent.type === 'ImportDeclaration' ? definition.parent.source.value : undefined;
+}
+
+export function hasProperty(type: Type, name: string): boolean {
+    return (type.isUnion() ? type.types : [type]).some((part) => part.getProperty(name));
 }
 
 export function insertImport(fixer: Rule.RuleFixer, sourceCode: SourceCode, importText: string): Rule.Fix {

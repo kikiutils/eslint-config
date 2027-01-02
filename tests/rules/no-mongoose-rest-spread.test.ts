@@ -12,7 +12,7 @@ import {
 } from '../_helpers/configs';
 import { verifyRuleIds } from '../_helpers/lint';
 
-const ruleId = 'kikiutils/no-mongoose-document-rest';
+const ruleId = 'kikiutils/no-mongoose-rest-spread';
 
 const declarations = [
     'declare class Document<T> { $locals: Record<string, unknown>; toObject(): T }',
@@ -25,7 +25,7 @@ const declarations = [
     'declare function findOne(): Promise<PlanDocument | null>;',
 ].join('\n');
 
-describe('no-mongoose-document-rest', { timeout: 30_000 }, () => {
+describe('no-mongoose-rest-spread', { timeout: 30_000 }, () => {
     let configs: TypedFlatConfigItem[];
     const verify = (code: string) => verifyRuleIds(`${declarations}\n${code}\nexport {};\n`, configs, getTypeAwareFixturePath('ts'));
 

@@ -1,7 +1,9 @@
 import type { Rule } from 'eslint';
-import type { Expression } from 'typescript';
 
-import { isMemberNamed } from './utils';
+import {
+    hasProperty,
+    isMemberNamed,
+} from './utils';
 import type { ParserServices } from './utils';
 
 type ObjectExpression = Extract<Rule.Node, { type: 'ObjectExpression' }>;
@@ -9,8 +11,7 @@ type ObjectExpression = Extract<Rule.Node, { type: 'ObjectExpression' }>;
 export const noMongooseLean: Rule.RuleModule = {
     create(context) {
         const services = context.sourceCode.parserServices as ParserServices;
-        const checker = services.program.getTypeChecker();
-        const isQuery = (node: unknown) => !!checker.getNonNullableType(checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node))).getProperty('mongooseOptions');
+        const isQuery = (node: unknown) => hasProperty(services.getTypeAtLocation(node), 'mongooseOptions');
         const report = (node: Rule.Node) => context.report({
             messageId: 'lean',
             node,
@@ -29,9 +30,9 @@ export const noMongooseLean: Rule.RuleModule = {
                   && isMemberNamed(call.callee, 'paginate')
                   && call.arguments[isQuery(call.callee.object) ? 0 : 1] === options;
 
-                const type = checker.getContextualType(services.esTreeNodeToTSNodeMap.get(options) as Expression);
+                const type = services.getContextualType(options);
                 // Every Mongoose query options type with `lean` also has `populate`.
-                if (isPaginateOptions || (type && checker.getNonNullableType(type).getProperty('populate'))) report(node);
+                if (isPaginateOptions || (type && hasProperty(type, 'populate'))) report(node);
             },
         };
     },

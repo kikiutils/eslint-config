@@ -8,8 +8,8 @@ import { nitroRouteMethodSuffix } from './nitro-route-method-suffix';
 import { noComposableInHeadGetter } from './no-composable-in-head-getter';
 import { noDuplicateTemplateRefs } from './no-duplicate-template-refs';
 import { noEmptyImport } from './no-empty-import';
-import { noMongooseDocumentRest } from './no-mongoose-document-rest';
 import { noMongooseLean } from './no-mongoose-lean';
+import { noMongooseRestSpread } from './no-mongoose-rest-spread';
 import { noReactiveComposableReturn } from './no-reactive-composable-return';
 import { noReactiveDestructure } from './no-reactive-destructure';
 import { noSilentCatch } from './no-silent-catch';
@@ -36,8 +36,8 @@ export const kikiutilsPlugin = {
         'no-composable-in-head-getter': noComposableInHeadGetter,
         'no-duplicate-template-refs': noDuplicateTemplateRefs,
         'no-empty-import': noEmptyImport,
-        'no-mongoose-document-rest': noMongooseDocumentRest,
         'no-mongoose-lean': noMongooseLean,
+        'no-mongoose-rest-spread': noMongooseRestSpread,
         'no-reactive-composable-return': noReactiveComposableReturn,
         'no-reactive-destructure': noReactiveDestructure,
         'no-restricted-nuxt-app-syntax': noRestrictedSyntax,

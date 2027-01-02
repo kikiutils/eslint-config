@@ -7,10 +7,6 @@ import type {
 
 import type { ParserServices } from './utils';
 
-interface UnionNode {
-    types: unknown[];
-}
-
 // Types from other files may be generated or belong to a package, so they cannot be rewritten here. Properties added by `ExclusifyUnion` have no declaration.
 function isForbiddenKey(property: TypeScriptSymbol, sourceFile: SourceFile): boolean {
     return !!property.declarations?.some(
@@ -25,7 +21,6 @@ export const preferExclusifyUnion: Rule.RuleModule = {
     create(context) {
         const { sourceCode } = context;
         const services = sourceCode.parserServices as ParserServices;
-        const checker = services.program.getTypeChecker();
 
         // Vue's compiler resolves props without the type checker and fails on the conditional type behind `ExclusifyUnion`, except as the type of a single prop.
         function isPropsType(node: Rule.Node, visited = new Set<Rule.Node>()): boolean {
@@ -47,12 +42,9 @@ export const preferExclusifyUnion: Rule.RuleModule = {
         return {
             TSUnionType(node: Rule.Node) {
                 const sourceFile = services.esTreeNodeToTSNodeMap.get(node).getSourceFile();
-                const members = (node as unknown as UnionNode).types.map(
-                    (member) => checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(member)).getProperties(),
-                );
-
-                const allowedKeys = new Set(members.flat().filter((property) => !isForbiddenKey(property, sourceFile)).map(({ name }) => name));
-                const isExclusive = members.flat().some((property) => allowedKeys.has(property.name) && isForbiddenKey(property, sourceFile));
+                const properties = (node as unknown as { types: unknown[] }).types.flatMap((member) => services.getTypeAtLocation(member).getProperties());
+                const allowedKeys = new Set(properties.filter((property) => !isForbiddenKey(property, sourceFile)).map(({ name }) => name));
+                const isExclusive = properties.some((property) => allowedKeys.has(property.name) && isForbiddenKey(property, sourceFile));
                 if (!isExclusive || isPropsType(node)) return;
                 context.report({
                     messageId: 'preferExclusifyUnion',

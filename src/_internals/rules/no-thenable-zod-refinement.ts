@@ -31,7 +31,6 @@ export const noThenableZodRefinement: Rule.RuleModule = {
     create(context) {
         const services = context.sourceCode.parserServices as ParserServices;
         const checker = services.program.getTypeChecker();
-        const getType = (node: unknown) => checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node));
 
         return {
             CallExpression(node) {
@@ -42,13 +41,13 @@ export const noThenableZodRefinement: Rule.RuleModule = {
                     || callee.property.type !== 'Identifier'
                     || !refinementMethods.has(callee.property.name)
                     // Covers schema methods such as `z.objectId().refine()` and standalone checks such as `z.refine()`.
-                    || !getType(node).getProperty('_zod')
+                    || !services.getTypeAtLocation(node).getProperty('_zod')
                 ) return;
 
                 const method = callee.property.name;
                 // `.check()` takes several checks; non-function checks have no call signatures.
                 for (const callback of node.arguments) {
-                    const returnsThenable = getType(callback)
+                    const returnsThenable = services.getTypeAtLocation(callback)
                         .getCallSignatures()
                         .some((signature) => isNonPromiseThenable(checker, checker.getReturnTypeOfSignature(signature)));
 

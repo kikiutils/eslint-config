@@ -21,8 +21,8 @@ export function createTypeAwareConfig({ tsconfigRootDir = process.cwd() }: TypeA
         rules: {
             // Core rules turned off here are replaced by their typed `ts/` versions, which report more accurately.
             'dot-notation': 'off',
-            'kikiutils/no-mongoose-document-rest': 'error',
             'kikiutils/no-mongoose-lean': 'error',
+            'kikiutils/no-mongoose-rest-spread': 'error',
             'kikiutils/no-reactive-destructure': 'error',
             'kikiutils/no-thenable-zod-refinement': 'error',
             'kikiutils/prefer-checked-key-types': 'error',
